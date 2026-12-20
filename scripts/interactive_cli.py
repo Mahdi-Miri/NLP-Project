@@ -3,6 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from config.settings import config
 from src.dialogue.chatbot import NeapolitanArtChatbot
 
 
@@ -13,7 +14,14 @@ def main():
     print("Type 'exit' or 'quit' to terminate. Type 'reset' to clear context.")
     print("=" * 65)
 
+    use_llm = "--llm" in sys.argv[1:]
     bot = NeapolitanArtChatbot()
+    if use_llm:
+        if bot.llm_available():
+            print(f"LLM mode ON ({config.llm.model} via Ollama). The first answer warms up the model and is slower.")
+        else:
+            print(f"LLM mode requested but unavailable ({bot.llm_unavailable_reason}); using the rule-based engine.")
+            use_llm = False
 
     while True:
         try:
@@ -28,7 +36,7 @@ def main():
                 print("Dialogue context reset to initial state.")
                 continue
 
-            result = bot.process_utterance(user_input)
+            result = bot.process_utterance(user_input, use_llm=use_llm)
 
             if result.inconsistency_report.is_inconsistent:
                 inc = result.inconsistency_report
@@ -37,6 +45,12 @@ def main():
                 print(f"Correction: {inc.suggested_correction}")
 
             print(f"\nSystem Response:\n{result.system_response}")
+            source = result.answer_source + (f", {result.llm_seconds} s" if result.llm_seconds else "")
+            print(f"[Answer engine: {source}]")
+            if result.llm_cypher:
+                print(f"[Cypher: {result.llm_cypher}]")
+            if result.llm_note:
+                print(f"[LLM fallback reason: {result.llm_note}]")
             print(f"\n[Dialogue State: Artist='{result.active_artist}', Artwork='{result.active_artwork}', Location='{result.active_location}']")
 
         except KeyboardInterrupt:

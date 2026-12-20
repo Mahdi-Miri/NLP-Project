@@ -1,0 +1,816 @@
+{
+  "rule_based": [
+    {
+      "category": "direct fact",
+      "question": "Where is the Flagellation of Christ?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "'The Flagellation of Christ' by Caravaggio is on display at Museo di Capodimonte (Via Miano, 2, 80131). More information: http://www.museocapodimonte.beniculturali.it/. It was painted in 1607, executed in oil on canvas and measuring 286 cm x 213 cm."
+    },
+    {
+      "category": "direct fact",
+      "question": "Who painted the Baptism of Christ?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "'Baptism of Christ' was created by Battistello Caracciolo. You can view it in Naples at Girolamini, Naples."
+    },
+    {
+      "category": "direct fact",
+      "question": "When was The Martyrdom of Saint Ursula painted?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "'The Martyrdom of Saint Ursula' was painted by Caravaggio in 1610. It can be viewed in Naples at Palazzo Zevallos Stigliano."
+    },
+    {
+      "category": "direct fact",
+      "question": "What are the dimensions of the Seven Works of Mercy?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "'The Seven Works of Mercy' is executed in oil on canvas and measures 390 cm x 260 cm. It is on display at Pio Monte della Misericordia."
+    },
+    {
+      "category": "paraphrase",
+      "question": "Which painter made the picture that hangs at Pio Monte?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "Pio Monte della Misericordia is located in Naples at Via dei Tribunali 253, Napoli, Campania, Italy. DBpedia describes it as: historic church and museum in Napels, Italy.\n\nIt was established in 1602.\n\nOfficial website: http://www.piomontedellamisericordia.it/\n\nOn display here in our collection is 'The Seven Works of Mercy' by Caravaggio (1607)."
+    },
+    {
+      "category": "paraphrase",
+      "question": "How big is the Flagellation canvas?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "'The Flagellation of Christ' is executed in oil on canvas and measures 286 cm x 213 cm. It is on display at Museo di Capodimonte."
+    },
+    {
+      "category": "paraphrase",
+      "question": "What is the street address of the museum that holds the Madonna of the Souls in Purgatory?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "'Madonna of the Souls in Purgatory' by Battistello Caracciolo is on display at Museo di Capodimonte (Via Miano, 2, 80131). More information: http://www.museocapodimonte.beniculturali.it/."
+    },
+    {
+      "category": "paraphrase",
+      "question": "I am near Via Toledo, is there anything by Caravaggio around?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "You can visit 3 works by Caravaggio in the urban area of Naples:\n\n- 'The Flagellation of Christ' (1607) at Museo di Capodimonte\n- 'The Martyrdom of Saint Ursula' (1610) at Palazzo Zevallos Stigliano\n- 'The Seven Works of Mercy' (1607) at Pio Monte della Misericordia\n\nFeel free to ask about any of these paintings or their locations."
+    },
+    {
+      "category": "asr noise",
+      "question": "where is the flagelation of christ",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "'The Flagellation of Christ' by Caravaggio is on display at Museo di Capodimonte (Via Miano, 2, 80131). More information: http://www.museocapodimonte.beniculturali.it/. It was painted in 1607, executed in oil on canvas and measuring 286 cm x 213 cm."
+    },
+    {
+      "category": "asr noise",
+      "question": "who painted the seven works for mercy",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "'The Seven Works of Mercy' was created by Caravaggio in 1607. You can view it in Naples at Pio Monte della Misericordia."
+    },
+    {
+      "category": "filter / aggregate",
+      "question": "Which Caravaggio paintings in Naples were painted before 1608?",
+      "correct": false,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "You can visit 3 works by Caravaggio in the urban area of Naples:\n\n- 'The Flagellation of Christ' (1607) at Museo di Capodimonte\n- 'The Martyrdom of Saint Ursula' (1610) at Palazzo Zevallos Stigliano\n- 'The Seven Works of Mercy' (1607) at Pio Monte della Misericordia\n\nFeel free to ask about any of these paintings or their locations."
+    },
+    {
+      "category": "filter / aggregate",
+      "question": "Which paintings in Naples were painted in 1607?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "Welcome to the Neapolitan Artistic Heritage Guide. All of my knowledge comes from DBpedia, queried with SPARQL and stored in a Neo4j graph.\n\nOur catalog includes:\n- Battistello Caracciolo: 3 works in Naples (e.g. 'Baptism of Christ', 'Christ Washes the Disciples' Feet' and 'Madonna of the Souls in Purgatory')\n- Caravaggio: 3 works in Naples (e.g. 'The Flagellation of Christ', 'The Martyrdom of Saint Ursula' and 'The Seven Works of Mercy')\n- Historic sites: 5 museums and churches in Naples.\n\nYou can ask about specific paintings, artist biographies, venues, or where to see a work."
+    },
+    {
+      "category": "filter / aggregate",
+      "question": "How many works by Battistello can I see in Naples?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "You can visit 3 works by Battistello Caracciolo in the urban area of Naples:\n\n- 'Baptism of Christ' at Girolamini, Naples\n- 'Christ Washes the Disciples' Feet' (1622) at Certosa di San Martino\n- 'Madonna of the Souls in Purgatory' at Museo di Capodimonte\n\nFeel free to ask about any of these paintings or their locations."
+    },
+    {
+      "category": "filter / aggregate",
+      "question": "Which museum in Naples has works by both painters?",
+      "correct": false,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "Welcome to the Neapolitan Artistic Heritage Guide. All of my knowledge comes from DBpedia, queried with SPARQL and stored in a Neo4j graph.\n\nOur catalog includes:\n- Battistello Caracciolo: 3 works in Naples (e.g. 'Baptism of Christ', 'Christ Washes the Disciples' Feet' and 'Madonna of the Souls in Purgatory')\n- Caravaggio: 3 works in Naples (e.g. 'The Flagellation of Christ', 'The Martyrdom of Saint Ursula' and 'The Seven Works of Mercy')\n- Historic sites: 5 museums and churches in Naples.\n\nYou can ask about specific paintings, artist biographies, venues, or where to see a work."
+    },
+    {
+      "category": "filter / aggregate",
+      "question": "Which venue in Naples holds the most paintings?",
+      "correct": false,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "Welcome to the Neapolitan Artistic Heritage Guide. All of my knowledge comes from DBpedia, queried with SPARQL and stored in a Neo4j graph.\n\nOur catalog includes:\n- Battistello Caracciolo: 3 works in Naples (e.g. 'Baptism of Christ', 'Christ Washes the Disciples' Feet' and 'Madonna of the Souls in Purgatory')\n- Caravaggio: 3 works in Naples (e.g. 'The Flagellation of Christ', 'The Martyrdom of Saint Ursula' and 'The Seven Works of Mercy')\n- Historic sites: 5 museums and churches in Naples.\n\nYou can ask about specific paintings, artist biographies, venues, or where to see a work."
+    },
+    {
+      "category": "filter / aggregate",
+      "question": "Which of the paintings in Naples have no recorded year?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "Welcome to the Neapolitan Artistic Heritage Guide. All of my knowledge comes from DBpedia, queried with SPARQL and stored in a Neo4j graph.\n\nOur catalog includes:\n- Battistello Caracciolo: 3 works in Naples (e.g. 'Baptism of Christ', 'Christ Washes the Disciples' Feet' and 'Madonna of the Souls in Purgatory')\n- Caravaggio: 3 works in Naples (e.g. 'The Flagellation of Christ', 'The Martyrdom of Saint Ursula' and 'The Seven Works of Mercy')\n- Historic sites: 5 museums and churches in Naples.\n\nYou can ask about specific paintings, artist biographies, venues, or where to see a work."
+    },
+    {
+      "category": "filter / aggregate",
+      "question": "Which painting in Naples depicts Saint Ursula?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "'The Martyrdom of Saint Ursula' (Martirio di sant'Orsola) is a work by Caravaggio, painted in 1610, executed in oil painting and measuring 140.5 cm x 170.5 cm.\n\nIt is on display in Naples at Palazzo Zevallos Stigliano (Via Toledo 185, Napoli, Italy).\n\nDBpedia describes it as: painting by Caravaggio."
+    },
+    {
+      "category": "artist facts",
+      "question": "Where was Battistello born and who taught him?",
+      "correct": false,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "Battistello Caracciolo was born in Naples on 1578-12-07."
+    },
+    {
+      "category": "artist facts",
+      "question": "Who was Caravaggio's teacher?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "Michelangelo Merisi (or Amerighi) da Caravaggio, known as Caravaggio, is described on DBpedia as: Italian painter (1571–1610).\n\nHe was born on 1571-09-29 in Milan, Duchy of Milan and died on 1610-07-18 in Porto Ercole, State of the Presidi.\n\nAccording to DBpedia he trained under Simone Peterzano.\n\nYou can visit 3 works by Caravaggio in the urban area of Naples:\n\n- 'The Flagellation of Christ' (1607) at Museo di Capodimonte\n- 'The Martyrdom of Saint Ursula' (1610) at Palazzo Zevallos Stigliano\n- 'The Seven Works of Mercy' (1607) at Pio Monte della Misericordia\n\nFeel free to ask about any of these paintings or their locations."
+    },
+    {
+      "category": "venue facts",
+      "question": "What is the website of Capodimonte?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "Museo di Capodimonte is located in Naples at Via Miano, 2, 80131. DBpedia describes it as: art museum and historic site in Naples, Italy.\n\nIt was established in 1757 and its coordinates are 40.8670, 14.2505.\n\nOfficial website: http://www.museocapodimonte.beniculturali.it/\n\nIn this collection, you can visit 2 cataloged works:\n- 'Madonna of the Souls in Purgatory' by Battistello Caracciolo\n- 'The Flagellation of Christ' by Caravaggio (1607)"
+    },
+    {
+      "category": "venue facts",
+      "question": "When was Pio Monte della Misericordia founded?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "Pio Monte della Misericordia is located in Naples at Via dei Tribunali 253, Napoli, Campania, Italy. DBpedia describes it as: historic church and museum in Napels, Italy.\n\nIt was established in 1602.\n\nOfficial website: http://www.piomontedellamisericordia.it/\n\nOn display here in our collection is 'The Seven Works of Mercy' by Caravaggio (1607)."
+    },
+    {
+      "category": "multi-turn",
+      "question": "Who made it and where is it?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "'Madonna of the Souls in Purgatory' by Battistello Caracciolo is on display at Museo di Capodimonte (Via Miano, 2, 80131). More information: http://www.museocapodimonte.beniculturali.it/."
+    },
+    {
+      "category": "multi-turn",
+      "question": "Which of his works can I see at Pio Monte?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "Pio Monte della Misericordia is located in Naples at Via dei Tribunali 253, Napoli, Campania, Italy. DBpedia describes it as: historic church and museum in Napels, Italy.\n\nIt was established in 1602.\n\nOfficial website: http://www.piomontedellamisericordia.it/\n\nOn display here in our collection is 'The Seven Works of Mercy' by Caravaggio (1607)."
+    },
+    {
+      "category": "not in graph",
+      "question": "Can I see the Liberation of Saint Peter in Naples?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "I could not identify a specific artwork, artist, or venue from your question. You can ask about works such as 'Baptism of Christ', 'Christ Washes the Disciples' Feet' and 'Madonna of the Souls in Purgatory', or about venues like Certosa di San Martino and Girolamini, Naples."
+    },
+    {
+      "category": "not in graph",
+      "question": "What is the medium of the Baptism of Christ?",
+      "correct": false,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "DBpedia has no medium or dimensions recorded for 'Baptism of Christ'."
+    },
+    {
+      "category": "not in graph",
+      "question": "Which painter lived longer, Caravaggio or Battistello?",
+      "correct": true,
+      "source": "rule-based",
+      "seconds": null,
+      "cypher": null,
+      "note": null,
+      "response": "Welcome to the Neapolitan Artistic Heritage Guide. All of my knowledge comes from DBpedia, queried with SPARQL and stored in a Neo4j graph.\n\nOur catalog includes:\n- Battistello Caracciolo: 3 works in Naples (e.g. 'Baptism of Christ', 'Christ Washes the Disciples' Feet' and 'Madonna of the Souls in Purgatory')\n- Caravaggio: 3 works in Naples (e.g. 'The Flagellation of Christ', 'The Martyrdom of Saint Ursula' and 'The Seven Works of Mercy')\n- Historic sites: 5 museums and churches in Naples.\n\nYou can ask about specific paintings, artist biographies, venues, or where to see a work."
+    }
+  ],
+  "models": {
+    "qwen2.5:7b": {
+      "summary": {
+        "model": "qwen2.5:7b",
+        "questions": 26,
+        "rule_based_correct": 21,
+        "llm_mode_correct": 26,
+        "llm_answered_without_fallback": 20,
+        "llm_correct_without_fallback": 20,
+        "llm_fallbacks": 6,
+        "median_seconds": 6.26,
+        "max_seconds": 15.01
+      },
+      "llm_mode": [
+        {
+          "category": "direct fact",
+          "question": "Where is the Flagellation of Christ?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 6.26,
+          "cypher": "MATCH (a:Artwork) WHERE toLower(a.title) CONTAINS 'flagellation' AND a.in_naples = true OPTIONAL MATCH (a)-[:LOCATED_AT]->(l:Location) RETURN a.title AS title, l.name AS venue, l.address AS address LIMIT 5",
+          "note": null,
+          "response": "The Flagellation of Christ is at the Museo di Capodimonte, Via Miano 2, 80131, in Naples."
+        },
+        {
+          "category": "direct fact",
+          "question": "Who painted the Baptism of Christ?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 4.8,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(a.title) CONTAINS 'baptism' AND a.in_naples = true RETURN a.title AS title, p.name AS artist LIMIT 5",
+          "note": null,
+          "response": "The Baptism of Christ was painted by Battistello Caracciolo."
+        },
+        {
+          "category": "direct fact",
+          "question": "When was The Martyrdom of Saint Ursula painted?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 4.81,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(a.title) CONTAINS 'ursula' AND a.in_naples = true RETURN a.title AS title, a.year AS year LIMIT 5",
+          "note": null,
+          "response": "The Martyrdom of Saint Ursula was painted in 1610."
+        },
+        {
+          "category": "direct fact",
+          "question": "What are the dimensions of the Seven Works of Mercy?",
+          "correct": true,
+          "source": "rule-based (LLM fallback)",
+          "seconds": null,
+          "cypher": "MATCH (a:Artwork) WHERE toLower(a.title) CONTAINS 'seven works of mercy' AND a.in_naples = true RETURN a.title AS title, a.dimensions AS dimensions LIMIT 5",
+          "note": "answer rejected by verifier: name 'Caravaggio' is not in the retrieved rows",
+          "response": "'The Seven Works of Mercy' is executed in oil on canvas and measures 390 cm x 260 cm. It is on display at Pio Monte della Misericordia."
+        },
+        {
+          "category": "paraphrase",
+          "question": "Which painter made the picture that hangs at Pio Monte?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 6.27,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork {in_naples: true})-[:LOCATED_AT]->(l:Location) WHERE toLower(l.name) CONTAINS 'pio monte' RETURN a.title AS title, p.name AS artist, l.name AS venue LIMIT 10",
+          "note": null,
+          "response": "The Seven Works of Mercy, painted by Caravaggio, hangs at Pio Monte della Misericordia."
+        },
+        {
+          "category": "paraphrase",
+          "question": "How big is the Flagellation canvas?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 4.36,
+          "cypher": "MATCH (a:Artwork) WHERE toLower(a.title) CONTAINS 'flagellation' AND a.in_naples = true RETURN a.title AS title, a.dimensions AS dimensions LIMIT 5",
+          "note": null,
+          "response": "The Flagellation of Christ canvas is 286 cm by 213 cm."
+        },
+        {
+          "category": "paraphrase",
+          "question": "What is the street address of the museum that holds the Madonna of the Souls in Purgatory?",
+          "correct": true,
+          "source": "rule-based (LLM fallback)",
+          "seconds": null,
+          "cypher": "MATCH (a:Artwork {title: 'Madonna of the Souls in Purgatory'})-[:LOCATED_AT]->(l:Location) RETURN l.address AS address LIMIT 1",
+          "note": "answer rejected by verifier: name 'Museo' is not in the retrieved rows",
+          "response": "'Madonna of the Souls in Purgatory' by Battistello Caracciolo is on display at Museo di Capodimonte (Via Miano, 2, 80131). More information: http://www.museocapodimonte.beniculturali.it/."
+        },
+        {
+          "category": "paraphrase",
+          "question": "I am near Via Toledo, is there anything by Caravaggio around?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 7.77,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork {in_naples: true})-[:LOCATED_AT]->(l:Location) WHERE toLower(p.name) CONTAINS 'caravaggio' AND toLower(l.address) CONTAINS 'via toledo' RETURN a.title AS title, l.name AS venue, l.address AS address LIMIT 10",
+          "note": null,
+          "response": "Yes, you can see The Martyrdom of Saint Ursula at Palazzo Zevallos Stigliano, located at Via Toledo 185, Napoli."
+        },
+        {
+          "category": "asr noise",
+          "question": "where is the flagelation of christ",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 6.36,
+          "cypher": "MATCH (a:Artwork) WHERE toLower(a.title) CONTAINS 'flagellation' AND a.in_naples = true OPTIONAL MATCH (a)-[:LOCATED_AT]->(l:Location) RETURN a.title AS title, l.name AS venue, l.address AS address LIMIT 5",
+          "note": null,
+          "response": "The Flagellation of Christ is at the Museo di Capodimonte, Via Miano 2, 80131, in Naples."
+        },
+        {
+          "category": "asr noise",
+          "question": "who painted the seven works for mercy",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 5.4,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(a.title) CONTAINS 'seven works of mercy' AND a.in_naples = true RETURN a.title AS title, p.name AS artist, a.year AS year LIMIT 5",
+          "note": null,
+          "response": "The Seven Works of Mercy was painted by Caravaggio in 1607."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "Which Caravaggio paintings in Naples were painted before 1608?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 15.01,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork {in_naples: true}) WHERE toLower(p.name) CONTAINS 'caravaggio' AND a.year IS NOT NULL AND a.year < 1608 RETURN a.title AS title, a.year AS year, a.medium AS medium, a.dimensions AS dimensions LIMIT 25",
+          "note": null,
+          "response": "The Seven Works of Mercy and The Flagellation of Christ, both painted in 1607, are on display in Naples and were created before 1608."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "Which paintings in Naples were painted in 1607?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 9.02,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork {in_naples: true}) WHERE a.year = 1607 RETURN a.title AS title, p.name AS artist, a.year AS year, a.medium AS medium, a.dimensions AS dimensions, a.venue AS venue LIMIT 25",
+          "note": null,
+          "response": "In 1607, Caravaggio painted two works in Naples. The Flagellation of Christ, which is 286 cm by 213 cm, and The Seven Works of Mercy, which measures 390 cm by 260 cm."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "How many works by Battistello can I see in Naples?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 5.1,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork {in_naples: true}) WHERE toLower(p.name) CONTAINS 'battistello' RETURN count(DISTINCT a) AS n LIMIT 1",
+          "note": null,
+          "response": "You can see three works by Battistello Caracciolo in Naples."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "Which museum in Naples has works by both painters?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 9.67,
+          "cypher": "MATCH (p1:Artist)-[:PAINTED]->(:Artwork {in_naples: true})-[:LOCATED_AT]->(l:Location) WHERE toLower(p1.name) CONTAINS 'battistello' MATCH (p2:Artist)-[:PAINTED]->(:Artwork {in_naples: true})-[:LOCATED_AT]->(l) WHERE toLower(p2.name) CONTAINS 'caravaggio' RETURN DISTINCT l.name AS venue, l.address AS address LIMIT 10",
+          "note": null,
+          "response": "Both painters have works at the Museo di Capodimonte, Via Miano 2, 80131, in Naples."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "Which venue in Naples holds the most paintings?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 5.33,
+          "cypher": "MATCH (a:Artwork {in_naples: true})-[:LOCATED_AT]->(l:Location) RETURN l.name AS venue, count(DISTINCT a) AS n ORDER BY n DESC LIMIT 1",
+          "note": null,
+          "response": "The Museo di Capodimonte holds the most paintings, with two works on display."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "Which of the paintings in Naples have no recorded year?",
+          "correct": true,
+          "source": "rule-based (LLM fallback)",
+          "seconds": null,
+          "cypher": "MATCH (a:Artwork {in_naples: true}) WHERE a.year IS NULL RETURN a.title AS title, a.medium AS medium, a.dimensions AS dimensions, a.venue AS venue LIMIT 25",
+          "note": "answer rejected by verifier: name 'Christ'' is not in the retrieved rows",
+          "response": "Welcome to the Neapolitan Artistic Heritage Guide. All of my knowledge comes from DBpedia, queried with SPARQL and stored in a Neo4j graph.\n\nOur catalog includes:\n- Battistello Caracciolo: 3 works in Naples (e.g. 'Baptism of Christ', 'Christ Washes the Disciples' Feet' and 'Madonna of the Souls in Purgatory')\n- Caravaggio: 3 works in Naples (e.g. 'The Flagellation of Christ', 'The Martyrdom of Saint Ursula' and 'The Seven Works of Mercy')\n- Historic sites: 5 museums and churches in Naples.\n\nYou can ask about specific paintings, artist biographies, venues, or where to see a work."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "Which painting in Naples depicts Saint Ursula?",
+          "correct": true,
+          "source": "rule-based (LLM fallback)",
+          "seconds": null,
+          "cypher": "MATCH (a:Artwork {in_naples: true})-[:DEPICTS]->(s:Subject {name: 'Saint Ursula'}) RETURN a.title AS title, a.year AS year, a.medium AS medium, a.dimensions AS dimensions, l.name AS venue, l.address AS address LIMIT 10",
+          "note": "Cypher error: {neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Variable `l` not defined (line 1, column 173 (offset: 172))\n\"MATCH (a:Artwork {in_naples: true})-[:DEPICTS]->(s:Subject {name: 'Saint Ursu",
+          "response": "'The Martyrdom of Saint Ursula' (Martirio di sant'Orsola) is a work by Caravaggio, painted in 1610, executed in oil painting and measuring 140.5 cm x 170.5 cm.\n\nIt is on display in Naples at Palazzo Zevallos Stigliano (Via Toledo 185, Napoli, Italy).\n\nDBpedia describes it as: painting by Caravaggio."
+        },
+        {
+          "category": "artist facts",
+          "question": "Where was Battistello born and who taught him?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 6.68,
+          "cypher": "MATCH (p:Artist) WHERE toLower(p.name) CONTAINS 'battistello' RETURN p.name AS artist, p.birth_place AS birth_place, p.birth_date AS birth_date, p.training AS training LIMIT 3",
+          "note": null,
+          "response": "Battistello Caracciolo was born in Naples on 7 December 1578. He was trained by Francesco Imparato and Fabrizio Santafede."
+        },
+        {
+          "category": "artist facts",
+          "question": "Who was Caravaggio's teacher?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 3.95,
+          "cypher": "MATCH (p:Artist) WHERE toLower(p.name) CONTAINS 'caravaggio' RETURN p.name AS artist, p.training AS training LIMIT 3",
+          "note": null,
+          "response": "Caravaggio was trained by Simone Peterzano."
+        },
+        {
+          "category": "venue facts",
+          "question": "What is the website of Capodimonte?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 7.06,
+          "cypher": "MATCH (l:Location) WHERE toLower(l.name) CONTAINS 'capodimonte' AND l.in_naples = true RETURN l.name AS venue, l.website AS website, l.address AS address LIMIT 3",
+          "note": null,
+          "response": "The website of the Museo di Capodimonte is http://www.museocapodimonte.beniculturali.it/. It's located at Via Miano 2, 80131, Naples."
+        },
+        {
+          "category": "venue facts",
+          "question": "When was Pio Monte della Misericordia founded?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 4.86,
+          "cypher": "MATCH (l:Location) WHERE toLower(l.name) CONTAINS 'pio monte della misericordia' RETURN l.name AS venue, l.established AS established LIMIT 1",
+          "note": null,
+          "response": "Pio Monte della Misericordia was founded in 1602."
+        },
+        {
+          "category": "multi-turn",
+          "question": "Who made it and where is it?",
+          "correct": true,
+          "source": "rule-based (LLM fallback)",
+          "seconds": null,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork {title: 'Madonna of the Souls in Purgatory', in_naples: true})-[:LOCATED_AT]->(l:Location) RETURN p.name AS artist, l.name AS venue, l.address AS address LIMIT 1",
+          "note": "answer rejected by verifier: name 'Baptism' is not in the retrieved rows",
+          "response": "'Madonna of the Souls in Purgatory' by Battistello Caracciolo is on display at Museo di Capodimonte (Via Miano, 2, 80131). More information: http://www.museocapodimonte.beniculturali.it/."
+        },
+        {
+          "category": "multi-turn",
+          "question": "Which of his works can I see at Pio Monte?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 7.74,
+          "cypher": "MATCH (p:Artist {name: 'Caravaggio'})-[:PAINTED]->(a:Artwork {in_naples: true})-[:LOCATED_AT]->(l:Location {name: 'Pio Monte della Misericordia'}) RETURN a.title AS title, a.year AS year, l.name AS venue LIMIT 5",
+          "note": null,
+          "response": "You can see The Seven Works of Mercy, painted in 1607, at Pio Monte della Misericordia."
+        },
+        {
+          "category": "not in graph",
+          "question": "Can I see the Liberation of Saint Peter in Naples?",
+          "correct": true,
+          "source": "rule-based (LLM fallback)",
+          "seconds": null,
+          "cypher": "MATCH (a:Artwork) WHERE toLower(a.title) CONTAINS 'liberation' AND a.in_naples = true RETURN a.title AS title, a.year AS year, (p:Artist)-[:PAINTED]->(a) WHERE toLower(p.name) CONTAINS 'liberation' AS artist, (l:Location)-[:LOCATED_AT]->(a) AS venue LIMIT 5",
+          "note": "Cypher error: {neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input 'WHERE': expected an expression, ',', 'AS', 'GROUP BY', 'ORDER BY', 'CALL', 'CREATE', 'LOAD CSV', 'DELETE', 'DETACH', 'FILTE",
+          "response": "I could not identify a specific artwork, artist, or venue from your question. You can ask about works such as 'Baptism of Christ', 'Christ Washes the Disciples' Feet' and 'Madonna of the Souls in Purgatory', or about venues like Certosa di San Martino and Girolamini, Naples."
+        },
+        {
+          "category": "not in graph",
+          "question": "What is the medium of the Baptism of Christ?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 4.82,
+          "cypher": "MATCH (a:Artwork) WHERE toLower(a.title) CONTAINS 'baptism' AND a.in_naples = true RETURN a.title AS title, a.medium AS medium LIMIT 5",
+          "note": null,
+          "response": "DBpedia does not record the medium for the Baptism of Christ."
+        },
+        {
+          "category": "not in graph",
+          "question": "Which painter lived longer, Caravaggio or Battistello?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 6.26,
+          "cypher": "MATCH (p1:Artist {name: 'Caravaggio'}), (p2:Artist {name: 'Battistello Caracciolo'}) RETURN p1.death_date AS caravaggio_death, p2.death_date AS battistello_death LIMIT 25",
+          "note": null,
+          "response": "Battistello Caracciolo lived longer than Caravaggio, dying in 1635."
+        }
+      ]
+    },
+    "llama3.1:latest": {
+      "summary": {
+        "model": "llama3.1:latest",
+        "questions": 26,
+        "rule_based_correct": 21,
+        "llm_mode_correct": 22,
+        "llm_answered_without_fallback": 24,
+        "llm_correct_without_fallback": 21,
+        "llm_fallbacks": 2,
+        "median_seconds": 6.22,
+        "max_seconds": 11.18
+      },
+      "llm_mode": [
+        {
+          "category": "direct fact",
+          "question": "Where is the Flagellation of Christ?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 8.54,
+          "cypher": "MATCH (a:Artwork) WHERE toLower(a.title) CONTAINS 'flagellation' AND a.in_naples = true OPTIONAL MATCH (a)-[:LOCATED_AT]->(l:Location) RETURN a.title AS title, l.name AS venue, l.address AS address LIMIT 5",
+          "note": null,
+          "response": "The Flagellation of Christ is on display at the Museo di Capodimonte, Via Miano 2, 80131, in Naples."
+        },
+        {
+          "category": "direct fact",
+          "question": "Who painted the Baptism of Christ?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 6.66,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(a.title) CONTAINS 'baptism' AND a.in_naples = true RETURN p.name AS artist LIMIT 5",
+          "note": null,
+          "response": "Battistello Caracciolo painted the Baptism of Christ."
+        },
+        {
+          "category": "direct fact",
+          "question": "When was The Martyrdom of Saint Ursula painted?",
+          "correct": false,
+          "source": "llm-graphrag",
+          "seconds": 6.95,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(a.title) CONTAINS 'martyrdom' AND a.in_naples = false RETURN a.title AS title, a.year AS year LIMIT 5",
+          "note": null,
+          "response": "DBpedia has no record of the year when The Martyrdom of Saint Ursula was painted."
+        },
+        {
+          "category": "direct fact",
+          "question": "What are the dimensions of the Seven Works of Mercy?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 5.59,
+          "cypher": "MATCH (a:Artwork) WHERE toLower(a.title) CONTAINS 'seven works of mercy' RETURN a.title AS title, a.dimensions AS dimensions, a.medium AS medium LIMIT 3",
+          "note": null,
+          "response": "The Seven Works of Mercy is 390 cm x 260 cm, painted in oil on canvas."
+        },
+        {
+          "category": "paraphrase",
+          "question": "Which painter made the picture that hangs at Pio Monte?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 7.93,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork {in_naples: true})-[:LOCATED_AT]->(l:Location) WHERE toLower(l.name) CONTAINS 'pio monte' RETURN a.title AS title, p.name AS artist, l.name AS venue LIMIT 10",
+          "note": null,
+          "response": "The picture that hangs at Pio Monte della Misericordia is The Seven Works of Mercy, painted by Caravaggio."
+        },
+        {
+          "category": "paraphrase",
+          "question": "How big is the Flagellation canvas?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 5.76,
+          "cypher": "MATCH (a:Artwork) WHERE toLower(a.title) CONTAINS 'flagellation' AND a.in_naples = true RETURN a.title AS title, a.dimensions AS dimensions, a.medium AS medium LIMIT 5",
+          "note": null,
+          "response": "The Flagellation of Christ is a painting on canvas, measuring 286 cm by 213 cm."
+        },
+        {
+          "category": "paraphrase",
+          "question": "What is the street address of the museum that holds the Madonna of the Souls in Purgatory?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 6.04,
+          "cypher": "MATCH (a:Artwork {title: 'Madonna of the Souls in Purgatory'})-[:LOCATED_AT]->(l:Location) RETURN l.address AS address LIMIT 1",
+          "note": null,
+          "response": "The museum that holds the Madonna of the Souls in Purgatory is located at Via Miano, 2, 80131."
+        },
+        {
+          "category": "paraphrase",
+          "question": "I am near Via Toledo, is there anything by Caravaggio around?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 9.51,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork {in_naples: true})-[:LOCATED_AT]->(l:Location) WHERE toLower(p.name) CONTAINS 'caravaggio' AND toLower(l.address) CONTAINS 'toledo' RETURN a.title AS title, l.name AS venue, l.address AS address LIMIT 10",
+          "note": null,
+          "response": "Yes, near Via Toledo, you can see The Martyrdom of Saint Ursula by Caravaggio at Palazzo Zevallos Stigliano, Via Toledo 185, Napoli, Italy."
+        },
+        {
+          "category": "asr noise",
+          "question": "where is the flagelation of christ",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 7.62,
+          "cypher": "MATCH (a:Artwork) WHERE toLower(a.title) CONTAINS 'flagellation' AND a.in_naples = true OPTIONAL MATCH (a)-[:LOCATED_AT]->(l:Location) RETURN a.title AS title, l.name AS venue, l.address AS address LIMIT 5",
+          "note": null,
+          "response": "The Flagellation of Christ is on display at the Museo di Capodimonte, Via Miano 2, 80131, in Naples."
+        },
+        {
+          "category": "asr noise",
+          "question": "who painted the seven works for mercy",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 5.68,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(a.title) CONTAINS 'mercy' AND a.in_naples = true RETURN p.name AS artist, a.title AS title LIMIT 5",
+          "note": null,
+          "response": "Caravaggio painted The Seven Works of Mercy."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "Which Caravaggio paintings in Naples were painted before 1608?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 11.18,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(p.name) CONTAINS 'caravaggio' AND a.in_naples = true AND a.year IS NOT NULL AND a.year < 1608 OPTIONAL MATCH (a)-[:LOCATED_AT]->(l:Location) RETURN a.title AS title, a.year AS year, l.name AS venue LIMIT 25",
+          "note": null,
+          "response": "The Caravaggio paintings in Naples that were painted before 1608 are The Seven Works of Mercy, which is located at Pio Monte della Misericordia, and The Flagellation of Christ, which is located at Museo di Capodimonte."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "Which paintings in Naples were painted in 1607?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 8.57,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(a.title) CONTAINS 'flagellation' OR toLower(a.title) CONTAINS 'mercy' AND a.in_naples = true AND a.year = 1607 RETURN a.title AS title, p.name AS artist, a.year AS year LIMIT 25",
+          "note": null,
+          "response": "The Flagellation of Christ and The Seven Works of Mercy, both painted by Caravaggio, are on display in Naples."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "How many works by Battistello can I see in Naples?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 5.94,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(p.name) CONTAINS 'battistello' AND a.in_naples = true RETURN count(DISTINCT a) AS n LIMIT 1",
+          "note": null,
+          "response": "You can see three works by Battistello Caracciolo in Naples."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "Which museum in Naples has works by both painters?",
+          "correct": false,
+          "source": "rule-based (LLM fallback)",
+          "seconds": null,
+          "cypher": "MATCH (p1:Artist)-[:PAINTED]->(:Artwork {in_naples: true})-[:LOCATED_AT]->(l:Location) WHERE toLower(p1.name) CONTAINS 'battistello' MATCH (p2:Artist)-[:PAINTED]->(:Artwork {in_naples: true})-[:LOCATED_AT]->(l) WHERE toLower(p2.name) CONTAINS 'caravaggio' RETURN DISTINCT l.name AS venue, l.address AS address LIMIT 10",
+          "note": "answer rejected by verifier: name 'Battistello' is not in the retrieved rows",
+          "response": "Welcome to the Neapolitan Artistic Heritage Guide. All of my knowledge comes from DBpedia, queried with SPARQL and stored in a Neo4j graph.\n\nOur catalog includes:\n- Battistello Caracciolo: 3 works in Naples (e.g. 'Baptism of Christ', 'Christ Washes the Disciples' Feet' and 'Madonna of the Souls in Purgatory')\n- Caravaggio: 3 works in Naples (e.g. 'The Flagellation of Christ', 'The Martyrdom of Saint Ursula' and 'The Seven Works of Mercy')\n- Historic sites: 5 museums and churches in Naples.\n\nYou can ask about specific paintings, artist biographies, venues, or where to see a work."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "Which venue in Naples holds the most paintings?",
+          "correct": false,
+          "source": "llm-graphrag",
+          "seconds": 5.54,
+          "cypher": "MATCH (l:Location {in_naples: true})-[:LOCATED_AT]->(a:Artwork) RETURN l.name AS venue, count(DISTINCT a) AS n ORDER BY n DESC LIMIT 1",
+          "note": null,
+          "response": "DBpedia has no record of a venue in Naples that holds the most paintings."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "Which of the paintings in Naples have no recorded year?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 5.05,
+          "cypher": "MATCH (a:Artwork {in_naples: true}) WHERE a.year IS NULL RETURN a.title AS title LIMIT 25",
+          "note": null,
+          "response": "The paintings \"Baptism of Christ\" and \"Madonna of the Souls in Purgatory\" in Naples have no recorded year."
+        },
+        {
+          "category": "filter / aggregate",
+          "question": "Which painting in Naples depicts Saint Ursula?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 6.16,
+          "cypher": "MATCH (a:Artwork {in_naples: true})-[:DEPICTS]->(s:Subject) WHERE toLower(s.name) CONTAINS 'ursula' RETURN a.title AS title, s.name AS subject LIMIT 5",
+          "note": null,
+          "response": "The Martyrdom of Saint Ursula is a painting in Naples that depicts Saint Ursula."
+        },
+        {
+          "category": "artist facts",
+          "question": "Where was Battistello born and who taught him?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 6.28,
+          "cypher": "MATCH (p:Artist) WHERE toLower(p.name) CONTAINS 'battistello' RETURN p.name AS artist, p.birth_place AS birth_place, p.training AS training LIMIT 3",
+          "note": null,
+          "response": "Battistello Caracciolo was born in Naples. He was trained by Francesco Imparato and Fabrizio Santafede."
+        },
+        {
+          "category": "artist facts",
+          "question": "Who was Caravaggio's teacher?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 3.98,
+          "cypher": "MATCH (p:Artist) WHERE toLower(p.name) CONTAINS 'caravaggio' RETURN p.training AS training LIMIT 1",
+          "note": null,
+          "response": "Caravaggio was trained by Simone Peterzano."
+        },
+        {
+          "category": "venue facts",
+          "question": "What is the website of Capodimonte?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 5.43,
+          "cypher": "MATCH (l:Location) WHERE toLower(l.name) CONTAINS 'capodimonte' AND l.in_naples = true RETURN l.website AS website LIMIT 1",
+          "note": null,
+          "response": "The website of Capodimonte is http://www.museocapodimonte.beniculturali.it/."
+        },
+        {
+          "category": "venue facts",
+          "question": "When was Pio Monte della Misericordia founded?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 5.28,
+          "cypher": "MATCH (l:Location) WHERE toLower(l.name) CONTAINS 'pio monte della misericordia' AND l.in_naples = true RETURN l.established AS established LIMIT 1",
+          "note": null,
+          "response": "Pio Monte della Misericordia was founded in 1602."
+        },
+        {
+          "category": "multi-turn",
+          "question": "Who made it and where is it?",
+          "correct": false,
+          "source": "llm-graphrag",
+          "seconds": 8.64,
+          "cypher": "MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(p.name) CONTAINS 'battistello' AND a.title = 'madonna of the souls in purgatory' OPTIONAL MATCH (a)-[:LOCATED_AT]->(l:Location) WHERE l.name = 'museo di capodimonte' RETURN p.name AS artist, l.name AS venue LIMIT 1",
+          "note": null,
+          "response": "DBpedia has no record of it."
+        },
+        {
+          "category": "multi-turn",
+          "question": "Which of his works can I see at Pio Monte?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 8.44,
+          "cypher": "MATCH (p:Artist {name: 'Caravaggio'})-[:PAINTED]->(a:Artwork {in_naples: true})-[:LOCATED_AT]->(l:Location) WHERE toLower(l.name) CONTAINS 'pio monte' RETURN a.title AS title, l.name AS venue LIMIT 5",
+          "note": null,
+          "response": "You can see The Seven Works of Mercy at Pio Monte della Misericordia."
+        },
+        {
+          "category": "not in graph",
+          "question": "Can I see the Liberation of Saint Peter in Naples?",
+          "correct": true,
+          "source": "rule-based (LLM fallback)",
+          "seconds": null,
+          "cypher": "RETURN 'out of scope' AS note LIMIT 1",
+          "note": "answer rejected by verifier: name 'Caravaggio' is not in the retrieved rows",
+          "response": "I could not identify a specific artwork, artist, or venue from your question. You can ask about works such as 'Baptism of Christ', 'Christ Washes the Disciples' Feet' and 'Madonna of the Souls in Purgatory', or about venues like Certosa di San Martino and Girolamini, Naples."
+        },
+        {
+          "category": "not in graph",
+          "question": "What is the medium of the Baptism of Christ?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 5.47,
+          "cypher": "MATCH (a:Artwork) WHERE toLower(a.title) CONTAINS 'baptism' AND a.in_naples = true RETURN a.title AS title, a.medium AS medium LIMIT 5",
+          "note": null,
+          "response": "DBpedia does not record the medium of the Baptism of Christ."
+        },
+        {
+          "category": "not in graph",
+          "question": "Which painter lived longer, Caravaggio or Battistello?",
+          "correct": true,
+          "source": "llm-graphrag",
+          "seconds": 7.89,
+          "cypher": "MATCH (p1:Artist {name: 'Caravaggio'})-[:PAINTED]->() MATCH (p2:Artist {name: 'Battistello Caracciolo'})-[:PAINTED]->() RETURN p1.death_date AS caravaggio, p2.death_date AS battistello LIMIT 1",
+          "note": null,
+          "response": "Battistello Caracciolo lived longer, dying on 23 December 1635."
+        }
+      ]
+    }
+  }
+}

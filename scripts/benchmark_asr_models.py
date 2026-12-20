@@ -10,6 +10,9 @@ from src.speech.asr import word_error_rate
 from src.utils.audio_utils import load_and_normalize_audio
 
 SAMPLE_AUDIO = PROJECT_ROOT / "data" / "test_voice_turn.mp3"
+if not SAMPLE_AUDIO.exists():
+    print(f"{SAMPLE_AUDIO} not found. The sample recording is not in the repository (*.mp3 is gitignored); add it to run this benchmark.")
+    sys.exit(0)
 REFERENCE = "Tell me about the Seven Works of Mercy by Caravaggio in Pio Monte della Misericordia."
 INITIAL_PROMPT = (
     "Caravaggio, Battistello Caracciolo, Pio Monte della Misericordia, "

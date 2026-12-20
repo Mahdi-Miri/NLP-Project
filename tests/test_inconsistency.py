@@ -1,5 +1,4 @@
 import pytest
-from src.data_pipeline.curated_dataset import NEAPOLITAN_ARTWORKS
 from src.data_pipeline.graph_db import NeapolitanArtGraph
 from src.data_pipeline.sparql_client import DBpediaSPARQLClient
 from src.dialogue.inconsistency import InconsistencyDetector, InconsistencyType
@@ -102,7 +101,7 @@ def test_negated_wrong_artist_claim_is_correctly_flagged(detector):
 
 def test_negated_correct_statement_is_not_flagged(detector):
     report = detector.detect_inconsistencies(
-        "Caravaggio did not paint the Liberation of Saint Peter, correct?"
+        "Caravaggio did not paint the Baptism of Christ, correct?"
     )
     assert report.is_inconsistent is False
 
@@ -116,7 +115,50 @@ def test_negated_correct_statement_other_direction_is_not_flagged(detector):
 
 def test_negated_wrong_claim_about_true_artist_is_flagged(detector):
     report = detector.detect_inconsistencies(
-        "The Liberation of Saint Peter was not painted by Battistello, right?"
+        "The Baptism of Christ was not painted by Battistello, right?"
     )
     assert report.is_inconsistent is True
     assert report.inconsistency_type == InconsistencyType.ARTIST_MISMATCH
+
+
+def test_battistello_work_attributed_to_caravaggio_is_flagged(detector):
+    report = detector.detect_inconsistencies("Is the Baptism of Christ by Caravaggio?")
+    assert report.is_inconsistent is True
+    assert report.inconsistency_type == InconsistencyType.ARTIST_MISMATCH
+    assert "Battistello Caracciolo" in report.explanation
+
+
+def test_battistello_work_at_wrong_venue_is_flagged(detector):
+    report = detector.detect_inconsistencies("Can I see Christ Washes the Disciples' Feet at Capodimonte?")
+    assert report.is_inconsistent is True
+    assert report.inconsistency_type == InconsistencyType.LOCATION_MISMATCH
+    assert "Certosa di San Martino" in report.suggested_correction
+
+
+def test_out_of_scope_sculptor_from_dbpedia_is_flagged(detector):
+    report = detector.detect_inconsistencies("Did Bernini carve something for this tour?")
+    assert report.is_inconsistent is True
+    assert report.inconsistency_type == InconsistencyType.OUT_OF_SCOPE_ARTIST
+
+
+def test_generic_reference_title_does_not_cause_false_city_mismatch(detector):
+    report = detector.detect_inconsistencies("Tell me about the Liberation of Saint Peter.")
+    assert report.is_inconsistent is False
+
+
+def test_other_version_of_same_subject_is_not_flagged_for_a_naples_work(detector):
+    report = detector.detect_inconsistencies("Is the Washing of the Feet in the Vomero?")
+    assert report.is_inconsistent is False
+
+
+def test_asr_misspelled_artist_name_is_still_caught(detector):
+    report = detector.detect_inconsistencies("Did Caravagio paint the Baptism of Christ?")
+    assert report.is_inconsistent is True
+    assert report.inconsistency_type == InconsistencyType.ARTIST_MISMATCH
+
+
+def test_short_title_and_wrong_venue_is_flagged(detector):
+    report = detector.detect_inconsistencies("Can I see the Flagellation at Pio Monte?")
+    assert report.is_inconsistent is True
+    assert report.inconsistency_type == InconsistencyType.LOCATION_MISMATCH
+    assert "Museo di Capodimonte" in report.suggested_correction

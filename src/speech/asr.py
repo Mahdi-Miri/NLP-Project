@@ -1,4 +1,6 @@
+import json
 import logging
+import re
 from pathlib import Path
 from typing import Any, Optional, Tuple, Union
 import numpy as np
@@ -16,15 +18,39 @@ except ImportError:
     whisper = None
 
 
-DEFAULT_NEAPOLITAN_PROMPT = (
-    "Scholarly inquiries on Caravaggio (Michelangelo Merisi) and Battistello Caracciolo in Naples, Italy. "
-    "Masterpieces: The Seven Works of Mercy, The Flagellation of Christ, The Martyrdom of Saint Ursula, "
-    "The Liberation of Saint Peter, The Washing of the Feet, Christ at the Column, Trinitas Terrestris, "
-    "Frescoes of the Chapel of the Assunta. "
-    "Venues: Pio Monte della Misericordia, Museo Nazionale di Capodimonte, "
-    "Gallerie d'Italia Palazzo Zevallos Stigliano, Certosa di San Martino, Chiesa della Pietà dei Turchini. "
-    "Baroque, chiaroscuro, tenebrism, art history in Naples."
-)
+def build_domain_prompt(cache_file: Optional[Path] = None) -> str:
+    cache_file = cache_file or (config.paths.data_dir / "dbpedia_cache.json")
+    try:
+        corpus = json.loads(Path(cache_file).read_text(encoding="utf-8"))
+    except Exception as exc:
+        logger.warning("DBpedia cache unavailable for the ASR prompt (%s); using a generic prompt.", exc)
+        return "Scholarly inquiries on Caravaggio and Battistello Caracciolo in Naples, Italy. Baroque, chiaroscuro, tenebrism."
+
+    artists = []
+    for artist in corpus.get("artists", {}).values():
+        birth = re.sub(r"\([^)]*\)", " ", artist.get("birth_name") or "").split(" da ")[0].strip()
+        artists.append(f"{artist['name']} ({birth})" if birth and birth.lower() != artist["name"].lower() else artist["name"])
+
+    titles = [a["title"] for a in corpus.get("artworks", []) if a.get("in_naples")]
+
+    venues = []
+    for loc in corpus.get("locations", []):
+        if not loc.get("in_naples"):
+            continue
+        venues.append(loc["name"])
+        italian = loc.get("italian_name") or ""
+        if italian and italian.lower() not in loc["name"].lower() and loc["name"].lower() not in italian.lower():
+            venues.append(italian)
+
+    return (
+        f"Scholarly inquiries on {' and '.join(artists)} in Naples, Italy. "
+        f"Masterpieces: {', '.join(titles)}. "
+        f"Venues: {', '.join(venues)}. "
+        "Baroque, chiaroscuro, tenebrism, art history in Naples."
+    )
+
+
+DEFAULT_NEAPOLITAN_PROMPT = build_domain_prompt()
 
 
 class SpeechRecognizer:

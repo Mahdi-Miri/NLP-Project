@@ -9,6 +9,9 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 SAMPLES_DIR = PROJECT_ROOT / "data" / "accent_test_samples"
 REF_PATH = SAMPLES_DIR / "reference_sentences.json"
+if not REF_PATH.exists():
+    st.error(f"{REF_PATH} not found: the ASR test sentences are no longer part of the project, so there is nothing to record.")
+    st.stop()
 SENTENCES = json.loads(REF_PATH.read_text())
 ORDER = list(SENTENCES.keys())
 

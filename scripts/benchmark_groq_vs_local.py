@@ -17,7 +17,12 @@ from src.speech.asr import DEFAULT_NEAPOLITAN_PROMPT, word_error_rate
 from src.utils.audio_utils import load_and_normalize_audio
 
 SAMPLES_DIR = PROJECT_ROOT / "data" / "accent_test_samples"
-REFERENCES = json.loads((SAMPLES_DIR / "reference_sentences.json").read_text())
+REF_PATH = SAMPLES_DIR / "reference_sentences.json"
+if not REF_PATH.exists():
+    print(f"{REF_PATH} not found: the ASR test sentences and recordings are no longer part of the project. "
+          "The measured results of this experiment are kept in data/asr_groq_vs_local_benchmark.json.")
+    sys.exit(0)
+REFERENCES = json.loads(REF_PATH.read_text())
 
 GROQ_MODELS = ["whisper-large-v3-turbo", "whisper-large-v3"]
 

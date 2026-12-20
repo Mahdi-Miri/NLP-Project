@@ -82,17 +82,18 @@ flowchart TD
 
 ## What it actually does
 
-### 1. Pulls its own data from DBpedia
-- Queries the public DBpedia SPARQL endpoint directly — nothing is hand-copied from Wikipedia.
-- Gets artwork details, artist background, and museum info this way.
-- All of it goes into Neo4j, which is the only place the chatbot reads from (no local fallback database).
+### 1. Pulls all of its knowledge from DBpedia
+- Every fact in the graph comes from SPARQL queries on the public DBpedia endpoint. There is **no hand-written dataset**: the artworks, venues and even the lists used to catch wrong claims are discovered by queries.
+- The two artists are the only seeds (`Caravaggio`, `Battistello_Caracciolo`). From them the client discovers their paintings (`dbo:author`, `dbo:artist`, `dbp:artist` and the `Category:Paintings_by_…` convention), reads each painting's properties (year, medium, `heightMetric`/`widthMetric`, Italian title, image), and finds where it is displayed (`dbo:museum`, or the `Category:Paintings_in_…` convention). A venue counts as "in Naples" if its coordinates fall inside the city's bounding box or it links to `dbr:Naples`.
+- Works found outside Naples (69 more by Caravaggio, plus about 3,000 paintings by the 150 best-documented artists in DBpedia) are loaded too, so the system can say "that painting is in Paris, not Naples" and "that artist is out of scope".
+- All of it goes into Neo4j, which is the only place the chatbot reads from (no local fallback database). Every node carries `source: 'DBpedia'`.
 
 ### 2. Catches wrong claims instead of just going along with them
 It checks what you say against the graph and pushes back if something's off:
 - **Wrong artist:** e.g. saying Battistello painted *The Seven Works of Mercy* (that's Caravaggio's).
 - **Wrong museum:** e.g. saying *The Seven Works of Mercy* is at Capodimonte instead of Pio Monte della Misericordia.
 - **Wrong city:** asking about Caravaggio's Roman or Florentine works as if they were in Naples.
-- **Out-of-scope artists:** politely says it only covers Caravaggio and Battistello, not Leonardo, Raphael, Picasso, etc.
+- **Out-of-scope artists:** politely says it only covers Caravaggio and Battistello, not Leonardo, Raphael, Picasso, etc. The names come from DBpedia (the 150 artists with the most documented artworks, English and Italian labels).
 
 ### 3. Remembers what you were just talking about
 If you say "who painted it?" or "where is it?" right after asking about a specific painting, it knows what "it" means — no need to repeat the title every time.
@@ -101,25 +102,48 @@ If you say "who painted it?" or "where is it?" right after asking about a specif
 - **Speech-to-text:** OpenAI Whisper (`medium` model), running locally, no API key needed. The technical report covers how I tuned it on my own accented voice, and a comparison against Groq's free hosted Whisper API.
 - **Text-to-speech:** Edge-TTS, with an offline `pyttsx3` fallback if that's unavailable.
 
+### 5. Optional LLM mode (local, off by default)
+The "Use the LLM to answer" checkbox above the question box, or `--llm` in the terminal CLI, replaces the rule-based answer step with a local LLM, **qwen2.5:7b** running in [Ollama](https://ollama.com). No cloud service and no API key are involved.
+
+- The LLM turns the question into a **read-only Cypher query**, Neo4j runs it, and the LLM writes the spoken answer **only from the returned rows**.
+- Safety around it: Neo4j runs the query in a read-only transaction with a timeout; a validator rejects any write clause; a linter adds a missing `OPTIONAL MATCH`; a failed query is retried with an error-specific hint; a verifier checks that every number and name in the answer appears in the rows (and asks once for a rewrite if not). If anything still fails, the turn falls back to the rule-based engine.
+- The inconsistency detector stays rule-based and runs first in both modes.
+- Prompt: one system prompt (task, the full database schema, a live snapshot of the data, Cypher rules, common mistakes, answer rules) plus 25 few-shot user/assistant pairs, all generated from the graph; the visitor's question is always the last user message. Decoding is deterministic (`temperature 0`, `repeat_penalty 1.0`, `num_ctx 8192`).
+
+On 26 free-form test questions (`scripts/benchmark_llm_mode.py`):
+
+| Engine | Correct | Wrong answers shown to the user | Median time |
+|---|:---:|:---:|:---:|
+| Rule-based | 21 / 26 | 5 | ~5 ms |
+| **LLM mode, qwen2.5:7b** | **26 / 26** | **0** | 5.8 s |
+| LLM mode, llama3.1 (8B)\* | 22 / 26 | 3 | 6.2 s |
+| LLM mode, phi3 (3.8B) | 21 / 26 | 3 | 5.5 s |
+
+\*Measured with the previous prompt version (before the output was shortened and the repair layer was added); the other rows use the final prompt. Results are in `data/llm_mode_results.json` and `data/llm_mode_model_comparison.json`.
+
+The LLM is better at questions that need filtering or aggregation ("which Caravaggio paintings in Naples were painted before 1608?": 7/7 against 4/7), at the cost of about six seconds per answer on an Apple M4.
+
 ---
 
-## The catalog
+## The catalog (everything below was retrieved from DBpedia)
+
+DBpedia only documents part of this domain. The graph contains exactly what DBpedia has:
 
 ### Caravaggio in Naples
-| Artwork | Year | Where | Medium |
-|---|:---:|---|---|
-| **The Seven Works of Mercy** | 1607 | Pio Monte della Misericordia (Via dei Tribunali 253) | Oil on canvas |
-| **The Flagellation of Christ** | 1607 | Museo Nazionale di Capodimonte (Via Miano 2) | Oil on canvas |
-| **The Martyrdom of Saint Ursula** | 1610 | Gallerie d'Italia, Palazzo Zevallos (Via Toledo 185) | Oil on canvas |
+| Artwork | Year | Where | Medium | Size |
+|---|:---:|---|---|---|
+| **The Seven Works of Mercy** | 1607 | Pio Monte della Misericordia | Oil on canvas | 390 × 260 cm |
+| **The Flagellation of Christ** | 1607 | Museo di Capodimonte | Oil on canvas | 286 × 213 cm |
+| **The Martyrdom of Saint Ursula** | 1610 | Palazzo Zevallos Stigliano | Oil painting | 140.5 × 170.5 cm |
 
 ### Battistello Caracciolo in Naples
-| Artwork | Year | Where | Medium |
-|---|:---:|---|---|
-| **The Liberation of Saint Peter** | 1615 | Pio Monte della Misericordia (Via dei Tribunali 253) | Oil on canvas |
-| **The Washing of the Feet** | 1622 | Certosa di San Martino (Largo San Martino 5) | Oil on canvas |
-| **Christ at the Column** | 1625 | Museo Nazionale di Capodimonte (Via Miano 2) | Oil on canvas |
-| **Trinitas Terrestris** | 1617 | Chiesa della Pietà dei Turchini (Via Medina 19) | Oil on canvas |
-| **Frescoes of the Chapel of the Assunta** | 1631 | Certosa di San Martino (Largo San Martino 5) | Fresco cycle |
+| Artwork | Year | Where | Medium | Size |
+|---|:---:|---|---|---|
+| **Baptism of Christ** | — | Girolamini | — | — |
+| **Christ Washes the Disciples' Feet** | 1622 | Certosa di San Martino | — | — |
+| **Madonna of the Souls in Purgatory** | — | Museo di Capodimonte | — | — |
+
+A dash means DBpedia has no value, and the chatbot says so instead of inventing one. Battistello's other well-known Neapolitan works (for example *The Liberation of Saint Peter*) have no entity in the English DBpedia, so they are not in the graph. The graph also holds 5 Naples venues, the artists' biographies (birth/death date and place, movement, training), 69 Caravaggio works elsewhere, and 150 reference artists with their works.
 
 ---
 
@@ -145,7 +169,7 @@ This starts the `neo4j-nlp` container if it's not already running, waits for it 
 
 ### Doing it step by step instead
 
-Build the graph (pulls from DBpedia and loads Neo4j):
+Build the graph (queries DBpedia with SPARQL and loads Neo4j; takes a few minutes the first time):
 ```bash
 docker start neo4j-nlp   # if it's not already running
 .venv/bin/python scripts/build_graph.py
@@ -157,9 +181,17 @@ Launch the web app:
 ```
 Then open `http://localhost:8502`.
 
-Or use the terminal instead of the browser:
+Or use the terminal instead of the browser (add `--llm` for the LLM mode):
 ```bash
 .venv/bin/python scripts/interactive_cli.py
+.venv/bin/python scripts/interactive_cli.py --llm
+```
+
+Optional LLM mode (only needed if you want to switch it on):
+```bash
+# install Ollama from https://ollama.com, start it, then:
+ollama pull qwen2.5:7b
+.venv/bin/python scripts/benchmark_llm_mode.py qwen2.5:7b   # re-run the comparison
 ```
 
 Run the tests:
@@ -167,6 +199,7 @@ Run the tests:
 .venv/bin/pytest tests/
 .venv/bin/python tests/stress_test_150.py   # 150-case stress benchmark
 ```
+The audio recordings and the reference sentences used for the ASR experiments are not part of the project; their measured results are kept in `data/asr_*.json`. Everything else runs without them: the end-to-end Whisper test is skipped, and the ASR benchmark scripts print a message instead of running.
 
 ---
 
@@ -185,10 +218,12 @@ NLP-Project/
 │   └── pipeline_architecture.png  # Diagram used in the report
 ├── src/
 │   ├── data_pipeline/
-│   │   ├── curated_dataset.py     # The artworks/artists/venues this project covers
-│   │   ├── sparql_client.py       # Talks to DBpedia
-│   │   └── graph_db.py            # Talks to Neo4j
+│   │   ├── sparql_client.py       # Discovers and downloads everything from DBpedia
+│   │   └── graph_db.py            # Loads it into Neo4j and reads it back
 │   ├── dialogue/
+│   │   ├── entity_index.py        # Finds artworks, artists and venues in a question (built from the graph)
+│   │   ├── graph_rag.py           # Optional LLM mode: Ollama client, Cypher validation/repair, verifier
+│   │   ├── llm_prompts.py         # System prompt, database description and few-shot examples for the LLM
 │   │   ├── inconsistency.py       # Catches wrong claims
 │   │   ├── state_tracker.py       # Remembers what we're talking about
 │   │   └── chatbot.py             # Puts it all together into a reply
@@ -204,6 +239,8 @@ NLP-Project/
 │   ├── tune_asr_hyperparams.py    # Whisper hyperparameter sweep on real recordings
 │   ├── benchmark_asr_models.py    # Whisper model-size comparison
 │   ├── benchmark_groq_vs_local.py # Local Whisper vs. Groq's free cloud Whisper API
+│   ├── benchmark_domain_prompt.py # Whisper with the DBpedia-derived prompt vs. the old one vs. none
+│   ├── benchmark_llm_mode.py      # LLM mode vs. rule-based engine on 26 free-form questions
 │   └── accent_calibration_panel.py # A small Streamlit tool for recording test sentences
 ├── tests/
 │   ├── conftest.py
@@ -212,8 +249,9 @@ NLP-Project/
 │   ├── test_asr.py                # Word Error Rate tests
 │   └── stress_test_150.py         # 150-case stress benchmark
 └── data/
-    ├── dbpedia_cache.json         # Cached DBpedia results
-    ├── accent_test_samples/       # 10 recordings of my own voice, used for ASR tuning
+    ├── dbpedia_cache.json         # Cached corpus built from the SPARQL results
+    ├── dbpedia_cache.entities.jsonl # Raw per-entity SPARQL responses (lets a rebuild resume offline)
+    ├── llm_mode_results.json      # LLM mode benchmark (qwen2.5:7b and phi3), plus model comparison files
     └── stress_test_report_150.json
 ```
 
