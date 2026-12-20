@@ -310,6 +310,7 @@ with st.sidebar:
     st.markdown(f"**SPARQL Endpoint:** `https://dbpedia.org/sparql`")
     st.markdown(f"**ASR Model:** `OpenAI Whisper ({config.speech.asr_model_name})`")
     st.markdown(f"**TTS Synthesizer:** `{config.speech.tts_engine.upper()} ({config.speech.tts_voice})`")
+    st.markdown(f"**Optional LLM:** `{config.llm.model} via Ollama (local)`")
 
     st.markdown("---")
     st.subheader("Dialogue Controls")
@@ -328,6 +329,18 @@ with st.sidebar:
             fresh_corpus = client.fetch_neapolitan_corpus(force_refresh=True)
             graph.populate(fresh_corpus)
             st.success("Graph re-synchronized with DBpedia.")
+
+    st.markdown("---")
+    st.subheader("Answer Engine")
+    llm_ready = pipeline.chatbot.llm_available()
+    if not llm_ready:
+        st.caption(f"LLM option unavailable: start Ollama with the model '{config.llm.model}' to enable it.")
+    elif st.session_state.get("use_llm_checkbox"):
+        st.markdown(f"Active engine: **LLM** (`{config.llm.model}`, local)")
+        st.caption("Inconsistency detection stays rule-based. Any LLM failure falls back to the rule-based engine.")
+    else:
+        st.markdown("Active engine: **rule-based** (default)")
+        st.caption("Tick 'Use the LLM' above the question box to switch.")
 
     st.markdown("---")
     st.subheader("Catalog Statistics")
@@ -379,6 +392,17 @@ with col_state:
 with col_chat:
     st.markdown("### Spoken Voice & Text Inquiry")
 
+    use_llm = st.checkbox(
+        f"Use the LLM to answer (local {config.llm.model}, about 6 s per answer)",
+        value=False,
+        key="use_llm_checkbox",
+        disabled=not llm_ready,
+        help="Ticked: an LLM turns the question into a read-only Cypher query and writes the answer only from the rows Neo4j returns. "
+        "Not ticked: the original rule-based engine answers. Inconsistency detection is rule-based in both cases.",
+    )
+    if use_llm:
+        pipeline.chatbot.warm_up_llm()
+
     mic_audio = st.audio_input(
         "Record voice question via microphone:",
         key=f"mic_audio_{st.session_state.mic_widget_version}",
@@ -397,7 +421,7 @@ with col_chat:
         if audio_bytes and audio_bytes != st.session_state.get("last_processed_audio_bytes"):
             st.session_state["last_processed_audio_bytes"] = audio_bytes
             with st.spinner("Transcribing speech with Whisper ASR and querying knowledge graph..."):
-                turn_res = pipeline.process_voice_turn(audio_bytes)
+                turn_res = pipeline.process_voice_turn(audio_bytes, use_llm=use_llm)
                 st.session_state.latest_audio_path = turn_res.response_audio_path
                 st.session_state.latest_inconsistency = turn_res.inconsistency_report
                 st.session_state.dialogue_history.append(
@@ -406,13 +430,17 @@ with col_chat:
                         "system": turn_res.system_response,
                         "audio_path": turn_res.response_audio_path,
                         "inconsistency": turn_res.inconsistency_report,
+                        "source": turn_res.answer_source,
+                        "cypher": turn_res.llm_cypher,
+                        "llm_note": turn_res.llm_note,
+                        "llm_seconds": turn_res.llm_seconds,
                     }
                 )
                 st.rerun()
 
     if submit_text and user_text.strip():
         with st.spinner("Querying knowledge graph and synthesizing spoken response..."):
-            turn_res = pipeline.process_text_turn(user_text.strip())
+            turn_res = pipeline.process_text_turn(user_text.strip(), use_llm=use_llm)
             st.session_state.latest_audio_path = turn_res.response_audio_path
             st.session_state.latest_inconsistency = turn_res.inconsistency_report
             st.session_state.dialogue_history.append(
@@ -421,6 +449,10 @@ with col_chat:
                     "system": turn_res.system_response,
                     "audio_path": turn_res.response_audio_path,
                     "inconsistency": turn_res.inconsistency_report,
+                    "source": turn_res.answer_source,
+                    "cypher": turn_res.llm_cypher,
+                    "llm_note": turn_res.llm_note,
+                    "llm_seconds": turn_res.llm_seconds,
                 }
             )
             st.rerun()
@@ -429,6 +461,15 @@ with col_chat:
         latest = st.session_state.dialogue_history[-1]
         st.markdown(f"<div class='chat-bubble-user'><strong>Your Inquiry:</strong> {latest['user']}</div>", unsafe_allow_html=True)
         st.markdown(f"<div class='chat-bubble-system'><strong>System Response:</strong><br>{latest['system']}</div>", unsafe_allow_html=True)
+        source_line = f"Answer engine: {latest.get('source', 'rule-based')}"
+        if latest.get("llm_seconds"):
+            source_line += f" ({latest['llm_seconds']} s)"
+        st.caption(source_line)
+        if latest.get("llm_note"):
+            st.caption(f"LLM mode fell back to the rule-based engine: {latest['llm_note']}")
+        if latest.get("cypher"):
+            with st.expander("Generated Cypher (read-only, executed on Neo4j)"):
+                st.code(latest["cypher"], language="cypher")
 
         if st.session_state.latest_audio_path and os.path.exists(st.session_state.latest_audio_path):
             st.markdown("#### Spoken Audio Playback (TTS)")
@@ -447,14 +488,14 @@ with st.expander("Cultural Heritage Knowledge Graph & DBpedia Ground Truth Catal
         st.markdown("#### Caravaggio in Naples")
         caravaggio_works = graph.get_artworks_by_artist("Caravaggio")
         for art in caravaggio_works:
-            source_link = art.get('source_url', '')
+            source_link = art.get('wikipedia_url', '')
             dbpedia_link = art.get('dbpedia_page', '')
             st.markdown(
                 f"""
                 <div class="art-card">
-                    <div class="art-title">{art['title']} ({art.get('year', '')})</div>
-                    <div class="art-meta"><strong>Location:</strong> {art['location']} | {art.get('dimensions', '')}</div>
-                    <div class="art-desc">{art.get('description', '')}</div>
+                    <div class="art-title">{art['title']}{' (' + str(art['year']) + ')' if art.get('year') else ''}</div>
+                    <div class="art-meta"><strong>Location:</strong> {art.get('location') or 'not recorded in DBpedia'}{' | ' + art['dimensions'] if art.get('dimensions') else ''}</div>
+                    <div class="art-desc">{art.get('description') or ''}</div>
                     <details class="art-details">
                         <summary>Provenance & External References</summary>
                         <div class="art-links-container" style="border-top: none; padding-top: 4px; margin-top: 4px;">
@@ -471,14 +512,14 @@ with st.expander("Cultural Heritage Knowledge Graph & DBpedia Ground Truth Catal
         st.markdown("#### Battistello Caracciolo in Naples")
         battistello_works = graph.get_artworks_by_artist("Battistello")
         for art in battistello_works:
-            source_link = art.get('source_url', '')
+            source_link = art.get('wikipedia_url', '')
             dbpedia_link = art.get('dbpedia_page', '')
             st.markdown(
                 f"""
                 <div class="art-card">
-                    <div class="art-title">{art['title']} ({art.get('year', '')})</div>
-                    <div class="art-meta"><strong>Location:</strong> {art['location']} | {art.get('dimensions', '')}</div>
-                    <div class="art-desc">{art.get('description', '')}</div>
+                    <div class="art-title">{art['title']}{' (' + str(art['year']) + ')' if art.get('year') else ''}</div>
+                    <div class="art-meta"><strong>Location:</strong> {art.get('location') or 'not recorded in DBpedia'}{' | ' + art['dimensions'] if art.get('dimensions') else ''}</div>
+                    <div class="art-desc">{art.get('description') or ''}</div>
                     <details class="art-details">
                         <summary>Provenance & External References</summary>
                         <div class="art-links-container" style="border-top: none; padding-top: 4px; margin-top: 4px;">

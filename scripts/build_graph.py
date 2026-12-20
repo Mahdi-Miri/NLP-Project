@@ -14,8 +14,8 @@ def main():
 
     client = DBpediaSPARQLClient()
     print("Executing SPARQL queries against DBpedia...")
-    corpus = client.fetch_neapolitan_corpus(force_refresh=False)
-    print(f"Retrieved {len(corpus['artworks'])} artworks, {len(corpus['artists'])} artists, {len(corpus['venues'])} venues.")
+    corpus = client.fetch_neapolitan_corpus(force_refresh=True)
+    print(f"Retrieved {len(corpus['artworks'])} artworks, {len(corpus['artists'])} artists, {len(corpus['locations'])} locations, {len(corpus.get('reference_artists', []))} reference artists.")
 
     print("\nInitializing Graph Database...")
     graph = NeapolitanArtGraph()
@@ -29,7 +29,7 @@ def main():
     print("\nKnowledge Graph Verification:")
     print(f"- Total Artists in Graph: {len(artists)}")
     for a in artists:
-        print(f"  * {a['name']}: {a.get('artwork_count', 0)} works")
+        print(f"  * {a['name']}: {a.get('artwork_count', 0)} works in Naples, {a.get('other_works_count', 0)} elsewhere")
 
     print(f"\n- Total Venues in Naples: {len(venues)}")
     for v in venues:
@@ -37,7 +37,7 @@ def main():
 
     print(f"\n- Total Artworks in Naples: {len(artworks)}")
     for art in artworks:
-        print(f"  * '{art['title']}' ({art.get('year', '')}) by {art['artist']} @ {art['location']}")
+        print(f"  * '{art['title']}' ({art.get('year') or 'n/a'}) by {art['artist']} @ {art['location'] or 'location not in DBpedia'}")
 
     print("\nGraph build completed successfully.")
 

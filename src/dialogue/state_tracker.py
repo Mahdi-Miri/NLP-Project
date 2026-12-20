@@ -48,8 +48,12 @@ class DialogueStateTracker:
             self.state.active_artwork = artwork
             if not artist and "artist" in artwork:
                 self.state.active_artist = artwork["artist"]
-            if not location and "location" in artwork:
-                self.state.active_location = artwork.get("location_details") or {"name": artwork["location"]}
+            if not location and artwork.get("location"):
+                self.state.active_location = {
+                    "name": artwork["location"],
+                    "uri": artwork.get("location_uri"),
+                    "address": artwork.get("address"),
+                }
 
         if artist:
             self.state.active_artist = artist

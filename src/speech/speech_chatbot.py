@@ -20,6 +20,10 @@ class SpeechTurnResult(BaseModel):
     active_artist: Optional[str] = None
     active_artwork: Optional[str] = None
     active_location: Optional[str] = None
+    answer_source: str = "rule-based"
+    llm_cypher: Optional[str] = None
+    llm_note: Optional[str] = None
+    llm_seconds: Optional[float] = None
 
 
 class NeapolitanSpeechChatbot:
@@ -34,7 +38,7 @@ class NeapolitanSpeechChatbot:
         self.tts = tts or TextToSpeechSynthesizer()
 
     def process_voice_turn(
-        self, audio_source: Union[str, Path, bytes, np.ndarray], generate_speech: bool = True
+        self, audio_source: Union[str, Path, bytes, np.ndarray], generate_speech: bool = True, use_llm: bool = False
     ) -> SpeechTurnResult:
         transcript, _ = self.asr.transcribe(audio_source)
         if not transcript.strip():
@@ -47,7 +51,7 @@ class NeapolitanSpeechChatbot:
                 inconsistency_report=InconsistencyReport(is_inconsistent=False),
             )
 
-        dialogue_result = self.chatbot.process_utterance(transcript)
+        dialogue_result = self.chatbot.process_utterance(transcript, use_llm=use_llm)
 
         audio_path = None
         if generate_speech:
@@ -61,12 +65,16 @@ class NeapolitanSpeechChatbot:
             active_artist=dialogue_result.active_artist,
             active_artwork=dialogue_result.active_artwork,
             active_location=dialogue_result.active_location,
+            answer_source=dialogue_result.answer_source,
+            llm_cypher=dialogue_result.llm_cypher,
+            llm_note=dialogue_result.llm_note,
+            llm_seconds=dialogue_result.llm_seconds,
         )
 
     def process_text_turn(
-        self, text_input: str, generate_speech: bool = True
+        self, text_input: str, generate_speech: bool = True, use_llm: bool = False
     ) -> SpeechTurnResult:
-        dialogue_result = self.chatbot.process_utterance(text_input)
+        dialogue_result = self.chatbot.process_utterance(text_input, use_llm=use_llm)
         audio_path = None
         if generate_speech:
             audio_path = self.tts.synthesize_to_file(dialogue_result.system_response)
@@ -79,6 +87,10 @@ class NeapolitanSpeechChatbot:
             active_artist=dialogue_result.active_artist,
             active_artwork=dialogue_result.active_artwork,
             active_location=dialogue_result.active_location,
+            answer_source=dialogue_result.answer_source,
+            llm_cypher=dialogue_result.llm_cypher,
+            llm_note=dialogue_result.llm_note,
+            llm_seconds=dialogue_result.llm_seconds,
         )
 
     def reset(self):

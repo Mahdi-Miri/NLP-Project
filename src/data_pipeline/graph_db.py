@@ -1,4 +1,6 @@
+import json
 import logging
+import re
 from typing import Any, Dict, List, Optional
 
 from config.settings import config
@@ -51,10 +53,15 @@ class Neo4jGraphStore:
         if not self._driver:
             return
         constraints = [
+            "DROP CONSTRAINT artwork_uri_unique IF EXISTS",
+            "DROP CONSTRAINT location_name_unique IF EXISTS",
             "CREATE CONSTRAINT artwork_uri_unique IF NOT EXISTS FOR (a:Artwork) REQUIRE a.uri IS UNIQUE",
-            "CREATE CONSTRAINT artist_name_unique IF NOT EXISTS FOR (p:Artist) REQUIRE p.name IS UNIQUE",
-            "CREATE CONSTRAINT location_name_unique IF NOT EXISTS FOR (l:Location) REQUIRE l.name IS UNIQUE",
-            "CREATE CONSTRAINT city_name_unique IF NOT EXISTS FOR (c:City) REQUIRE c.name IS UNIQUE",
+            "CREATE CONSTRAINT artist_uri_unique IF NOT EXISTS FOR (p:Artist) REQUIRE p.uri IS UNIQUE",
+            "CREATE CONSTRAINT location_uri_unique IF NOT EXISTS FOR (l:Location) REQUIRE l.uri IS UNIQUE",
+            "CREATE CONSTRAINT city_uri_unique IF NOT EXISTS FOR (c:City) REQUIRE c.uri IS UNIQUE",
+            "CREATE CONSTRAINT subject_name_unique IF NOT EXISTS FOR (s:Subject) REQUIRE s.name IS UNIQUE",
+            "CREATE CONSTRAINT reference_artist_uri_unique IF NOT EXISTS FOR (r:ReferenceArtist) REQUIRE r.uri IS UNIQUE",
+            "CREATE CONSTRAINT reference_work_uri_unique IF NOT EXISTS FOR (w:ReferenceWork) REQUIRE w.uri IS UNIQUE",
         ]
         with self._driver.session(database=self.database) as session:
             for constraint_query in constraints:
@@ -68,123 +75,138 @@ class Neo4jGraphStore:
             raise ConnectionError("Neo4j driver is not connected.")
 
         self.initialize_schema()
+        city = corpus.get("city", {})
 
         with self._driver.session(database=self.database) as session:
             session.run("MATCH (n) DETACH DELETE n")
 
             session.run(
                 """
-                MERGE (c:City {name: 'Naples'})
-                SET c.country = 'Italy',
-                    c.uri = 'http://dbpedia.org/resource/Naples'
-                """
+                MERGE (c:City {uri: $uri})
+                SET c.name = $name, c.description = $description,
+                    c.latitude = $latitude, c.longitude = $longitude, c.source = 'DBpedia'
+                """,
+                uri=city.get("uri", ""),
+                name=city.get("name", "Naples"),
+                description=city.get("description", ""),
+                latitude=city.get("latitude"),
+                longitude=city.get("longitude"),
             )
 
-            for artist_key, a_data in corpus.get("artists", {}).items():
+            for a in corpus.get("artists", {}).values():
                 session.run(
                     """
-                    MERGE (p:Artist {name: $name})
-                    SET p.uri = $uri,
-                        p.movement = $movement,
-                        p.birth_year = $birth_year,
-                        p.death_year = $death_year,
-                        p.birth_place = $birth_place,
-                        p.death_place = $death_place,
-                        p.neapolitan_periods = $neapolitan_periods,
-                        p.significance = $significance,
-                        p.dbpedia_abstract = $abstract,
-                        p.dbpedia_training = $dbpedia_training
+                    MERGE (p:Artist {uri: $uri})
+                    SET p.name = $name, p.italian_name = $italian_name, p.birth_name = $birth_name,
+                        p.dbpedia_page = $dbpedia_page, p.wikipedia_url = $wikipedia_url,
+                        p.description = $description, p.italian_description = $italian_description,
+                        p.abstract = $abstract, p.birth_date = $birth_date, p.death_date = $death_date,
+                        p.birth_place = $birth_place, p.death_place = $death_place,
+                        p.movement = $movement, p.training = $training, p.nationality = $nationality,
+                        p.image = $image, p.dbpedia_json = $dbpedia_json, p.source = 'DBpedia'
                     """,
-                    name=artist_key,
-                    uri=a_data.get("uri", ""),
-                    movement=a_data.get("movement", ""),
-                    birth_year=a_data.get("birth_year", 0),
-                    death_year=a_data.get("death_year", 0),
-                    birth_place=a_data.get("birth_place", ""),
-                    death_place=a_data.get("death_place", ""),
-                    neapolitan_periods=a_data.get("neapolitan_periods", ""),
-                    significance=a_data.get("significance", ""),
-                    abstract=a_data.get("dbpedia_abstract", ""),
-                    dbpedia_training=a_data.get("dbpedia_training", ""),
+                    uri=a["uri"], name=a["name"], italian_name=a.get("italian_name", ""),
+                    birth_name=a.get("birth_name", ""), dbpedia_page=a.get("dbpedia_page", ""),
+                    wikipedia_url=a.get("wikipedia_url", ""), description=a.get("description", ""),
+                    italian_description=a.get("italian_description", ""), abstract=a.get("abstract", ""),
+                    birth_date=a.get("birth_date", ""), death_date=a.get("death_date", ""),
+                    birth_place=a.get("birth_place", ""), death_place=a.get("death_place", ""),
+                    movement=a.get("movement", ""), training=a.get("training", ""),
+                    nationality=a.get("nationality", ""), image=a.get("image", ""),
+                    dbpedia_json=json.dumps(a.get("dbpedia", {}), ensure_ascii=False),
                 )
 
-            for venue in corpus.get("venues", []):
-                coords = venue.get("coordinates", {})
+            for loc in corpus.get("locations", []):
                 session.run(
                     """
-                    MERGE (l:Location {name: $name})
-                    SET l.uri = $uri,
-                        l.source_url = $source_url,
-                        l.dbpedia_page = $dbpedia_page,
-                        l.address = $address,
-                        l.description = $description,
-                        l.latitude = $latitude,
-                        l.longitude = $longitude,
-                        l.established = $established,
-                        l.website = $website
-                    WITH l
-                    MATCH (c:City {name: 'Naples'})
-                    MERGE (l)-[:IN_CITY]->(c)
+                    MERGE (l:Location {uri: $uri})
+                    SET l.name = $name, l.italian_name = $italian_name, l.dbpedia_page = $dbpedia_page,
+                        l.wikipedia_url = $wikipedia_url, l.description = $description,
+                        l.italian_description = $italian_description, l.address = $address,
+                        l.city = $city, l.latitude = $latitude, l.longitude = $longitude,
+                        l.established = $established, l.website = $website, l.visitors = $visitors,
+                        l.image = $image, l.in_naples = $in_naples,
+                        l.dbpedia_json = $dbpedia_json, l.source = 'DBpedia'
                     """,
-                    name=venue["name"],
-                    uri=venue.get("uri", ""),
-                    source_url=venue.get("source_url", ""),
-                    dbpedia_page=venue.get("dbpedia_page", ""),
-                    address=venue.get("address", ""),
-                    description=venue.get("description", ""),
-                    latitude=coords.get("latitude", 0.0),
-                    longitude=coords.get("longitude", 0.0),
-                    established=venue.get("established", 0),
-                    website=venue.get("website", ""),
+                    uri=loc["uri"], name=loc["name"], italian_name=loc.get("italian_name", ""),
+                    dbpedia_page=loc.get("dbpedia_page", ""), wikipedia_url=loc.get("wikipedia_url", ""),
+                    description=loc.get("description", ""), italian_description=loc.get("italian_description", ""),
+                    address=loc.get("address", ""), city=loc.get("city", ""),
+                    latitude=loc.get("latitude"), longitude=loc.get("longitude"),
+                    established=loc.get("established", ""), website=loc.get("website", ""),
+                    visitors=loc.get("visitors", ""), image=loc.get("image", ""),
+                    in_naples=bool(loc.get("in_naples")),
+                    dbpedia_json=json.dumps(loc.get("dbpedia", {}), ensure_ascii=False),
                 )
+                if loc.get("in_naples"):
+                    session.run(
+                        "MATCH (l:Location {uri: $uri}), (c:City {uri: $city_uri}) MERGE (l)-[:IN_CITY]->(c)",
+                        uri=loc["uri"], city_uri=city.get("uri", ""),
+                    )
 
             for art in corpus.get("artworks", []):
                 session.run(
                     """
-                    MERGE (a:Artwork {title: $title})
-                    SET a.uri = $uri,
-                        a.source_url = $source_url,
-                        a.dbpedia_page = $dbpedia_page,
-                        a.italian_title = $italian_title,
-                        a.year = $year,
-                        a.medium = $medium,
-                        a.dimensions = $dimensions,
-                        a.description = $description,
-                        a.dbpedia_abstract = $dbpedia_abstract,
-                        a.dbpedia_image = $dbpedia_image
+                    MERGE (a:Artwork {uri: $uri})
+                    SET a.title = $title, a.dbpedia_label = $dbpedia_label, a.italian_title = $italian_title,
+                        a.other_titles = $other_titles, a.dbpedia_page = $dbpedia_page,
+                        a.wikipedia_url = $wikipedia_url, a.year = $year, a.medium = $medium,
+                        a.height = $height, a.width = $width, a.dimensions = $dimensions,
+                        a.description = $description, a.italian_description = $italian_description,
+                        a.abstract = $abstract, a.image = $image, a.image_file = $image_file,
+                        a.in_naples = $in_naples, a.location_via = $location_via,
+                        a.dbpedia_json = $dbpedia_json, a.source = 'DBpedia'
                     WITH a
-                    MATCH (p:Artist {name: $artist})
+                    MATCH (p:Artist {uri: $artist_uri})
                     MERGE (p)-[:PAINTED]->(a)
-                    WITH a
-                    MATCH (l:Location {name: $location})
-                    MERGE (a)-[:LOCATED_AT]->(l)
                     """,
-                    title=art["title"],
-                    uri=art.get("uri", ""),
-                    source_url=art.get("source_url", ""),
-                    dbpedia_page=art.get("dbpedia_page", ""),
-                    italian_title=art.get("italian_title", ""),
-                    year=art.get("year", 0),
-                    medium=art.get("medium", ""),
-                    dimensions=art.get("dimensions", ""),
-                    description=art.get("description", ""),
-                    dbpedia_abstract=art.get("dbpedia_abstract", ""),
-                    dbpedia_image=art.get("dbpedia_image", ""),
-                    artist=art["artist"],
-                    location=art["location"],
+                    uri=art["uri"], title=art["title"], dbpedia_label=art.get("dbpedia_label", ""),
+                    italian_title=art.get("italian_title", ""), other_titles=art.get("other_titles", []),
+                    dbpedia_page=art.get("dbpedia_page", ""), wikipedia_url=art.get("wikipedia_url", ""),
+                    year=art.get("year"), medium=art.get("medium", ""), height=art.get("height"),
+                    width=art.get("width"), dimensions=art.get("dimensions", ""),
+                    description=art.get("description", ""), italian_description=art.get("italian_description", ""),
+                    abstract=art.get("abstract", ""), image=art.get("image", ""),
+                    image_file=art.get("image_file", ""), in_naples=art.get("in_naples"),
+                    location_via=art.get("location_via", ""),
+                    dbpedia_json=json.dumps(art.get("dbpedia", {}), ensure_ascii=False),
+                    artist_uri=art["artist_uri"],
+                )
+                if art.get("location_uri"):
+                    session.run(
+                        "MATCH (a:Artwork {uri: $a_uri}), (l:Location {uri: $l_uri}) MERGE (a)-[:LOCATED_AT]->(l)",
+                        a_uri=art["uri"], l_uri=art["location_uri"],
+                    )
+                for cat in art.get("dbpedia", {}).get("categories", []):
+                    m = re.match(r"Category:Paintings_of_(.+)$", cat)
+                    if m:
+                        session.run(
+                            """
+                            MERGE (s:Subject {name: $name})
+                            WITH s
+                            MATCH (a:Artwork {uri: $uri})
+                            MERGE (a)-[:DEPICTS]->(s)
+                            """,
+                            name=m.group(1).replace("_", " "), uri=art["uri"],
+                        )
+
+            for ref in corpus.get("reference_artists", []):
+                session.run(
+                    "MERGE (r:ReferenceArtist {uri: $uri}) SET r.name = $name, r.italian_name = $it, r.dbpedia_paintings = $n, r.source = 'DBpedia'",
+                    uri=ref["uri"], name=ref["name"], it=ref.get("italian_name", ""), n=ref.get("dbpedia_paintings", 0),
                 )
 
-                for subject in art.get("subjects", []):
-                    session.run(
-                        """
-                        MERGE (s:Subject {name: $sub_name})
-                        WITH s
-                        MATCH (a:Artwork {title: $title})
-                        MERGE (a)-[:DEPICTS]->(s)
-                        """,
-                        sub_name=subject,
-                        title=art["title"],
-                    )
+            session.run(
+                """
+                UNWIND $works AS w
+                MERGE (rw:ReferenceWork {uri: w.uri})
+                SET rw.title = w.title, rw.artist = w.artist, rw.museum = w.museum, rw.source = 'DBpedia'
+                WITH rw, w
+                MATCH (r:ReferenceArtist {name: w.artist})
+                MERGE (r)-[:PAINTED]->(rw)
+                """,
+                works=corpus.get("reference_works", []),
+            )
 
         logger.info("Successfully populated Neo4j graph database.")
 
@@ -194,6 +216,13 @@ class Neo4jGraphStore:
         with self._driver.session(database=self.database) as session:
             result = session.run(query, parameters or {})
             return [record.data() for record in result]
+
+    def run_read_only(self, query: str, timeout_seconds: float) -> List[Dict[str, Any]]:
+        if not self._driver:
+            raise ConnectionError("Neo4j driver not connected.")
+        with self._driver.session(database=self.database, default_access_mode="READ") as session:
+            with session.begin_transaction(timeout=timeout_seconds) as tx:
+                return [record.data() for record in tx.run(query)]
 
 
 class NeapolitanArtGraph:
@@ -208,69 +237,104 @@ class NeapolitanArtGraph:
                 "there is no SQLite fallback."
             )
         logger.info("Using Neo4j as active graph engine.")
-        self._artworks_cache: Optional[List[Dict[str, Any]]] = None
+        self._cache: Dict[str, Any] = {}
 
     def populate(self, corpus: Dict[str, Any]):
         self.neo4j_store.populate(corpus)
-        self._artworks_cache = None
+        self._cache = {}
+
+    _ARTWORK_RETURN = """
+        RETURN a.title AS title, a.italian_title AS italian_title, a.other_titles AS other_titles,
+               a.year AS year, a.medium AS medium, a.dimensions AS dimensions,
+               a.description AS description, a.abstract AS abstract, a.uri AS uri,
+               a.dbpedia_page AS dbpedia_page, a.wikipedia_url AS wikipedia_url,
+               a.image AS image, a.in_naples AS in_naples,
+               p.name AS artist, l.name AS location, l.address AS address, l.city AS city,
+               l.uri AS location_uri
+        ORDER BY p.name, a.title
+    """
+
+    def _artworks(self, in_naples: Optional[bool]) -> List[Dict[str, Any]]:
+        key = f"artworks:{in_naples}"
+        if key in self._cache:
+            return self._cache[key]
+        if in_naples is True:
+            where = "WHERE a.in_naples = true"
+        elif in_naples is False:
+            where = "WHERE a.in_naples = false"
+        else:
+            where = ""
+        query = f"MATCH (p:Artist)-[:PAINTED]->(a:Artwork) {where} OPTIONAL MATCH (a)-[:LOCATED_AT]->(l:Location) " + self._ARTWORK_RETURN
+        rows = self.neo4j_store.run_cypher(query)
+        for r in rows:
+            r["location"] = r.get("location") or ""
+        self._cache[key] = rows
+        return rows
 
     def get_all_artworks(self) -> List[Dict[str, Any]]:
-        if self._artworks_cache is not None:
-            return self._artworks_cache
-        query = """
-        MATCH (p:Artist)-[:PAINTED]->(a:Artwork)-[:LOCATED_AT]->(l:Location)
-        RETURN a.title AS title, a.italian_title AS italian_title, a.year AS year,
-               a.medium AS medium, a.dimensions AS dimensions, a.description AS description,
-               a.uri AS uri, a.source_url AS source_url, a.dbpedia_page AS dbpedia_page,
-               a.dbpedia_abstract AS dbpedia_abstract,
-               p.name AS artist, l.name AS location, l.address AS address
-        """
-        self._artworks_cache = self.neo4j_store.run_cypher(query)
-        return self._artworks_cache
+        return self._artworks(True)
+
+    def get_artworks_elsewhere(self) -> List[Dict[str, Any]]:
+        return self._artworks(False)
 
     def get_artworks_by_artist(self, artist_name: str) -> List[Dict[str, Any]]:
-        all_arts = self.get_all_artworks()
         pattern = artist_name.lower()
-        return [a for a in all_arts if pattern in a.get("artist", "").lower()]
-
-    def get_artworks_by_location(self, location_name: str) -> List[Dict[str, Any]]:
-        all_arts = self.get_all_artworks()
-        pattern = location_name.lower()
-        return [a for a in all_arts if pattern in a.get("location", "").lower()]
+        return [a for a in self.get_all_artworks() if pattern in a.get("artist", "").lower()]
 
     def get_all_locations(self) -> List[Dict[str, Any]]:
+        if "locations" in self._cache:
+            return self._cache["locations"]
         query = """
-        MATCH (l:Location)
-        RETURN l.name AS name, l.uri AS uri, l.source_url AS source_url,
-               l.dbpedia_page AS dbpedia_page, l.address AS address,
-               l.description AS description, l.latitude AS latitude,
-               l.longitude AS longitude, l.established AS established,
-               l.website AS website
+        MATCH (l:Location) WHERE l.in_naples = true
+        RETURN l.name AS name, l.italian_name AS italian_name, l.uri AS uri,
+               l.dbpedia_page AS dbpedia_page, l.wikipedia_url AS wikipedia_url,
+               l.address AS address, l.description AS description, l.city AS city,
+               l.latitude AS latitude, l.longitude AS longitude,
+               l.established AS established, l.website AS website, l.image AS image
+        ORDER BY l.name
         """
         records = self.neo4j_store.run_cypher(query)
         all_arts = self.get_all_artworks()
         for loc in records:
-            pattern = loc["name"].lower()
-            arts = [a for a in all_arts if pattern in a.get("location", "").lower()]
+            arts = [a for a in all_arts if a.get("location_uri") == loc["uri"]]
             loc["artworks"] = [a["title"] for a in arts]
             loc["artwork_count"] = len(arts)
+        self._cache["locations"] = records
         return records
 
     def get_all_artists(self) -> List[Dict[str, Any]]:
+        if "artists" in self._cache:
+            return self._cache["artists"]
         query = """
         MATCH (p:Artist)
-        RETURN p.name AS name, p.uri AS uri, p.movement AS movement,
-               p.birth_year AS birth_year, p.death_year AS death_year,
-               p.birth_place AS birth_place, p.death_place AS death_place,
-               p.neapolitan_periods AS neapolitan_periods, p.significance AS significance,
-               p.dbpedia_abstract AS dbpedia_abstract,
-               p.dbpedia_training AS dbpedia_training
+        RETURN p.name AS name, p.italian_name AS italian_name, p.uri AS uri,
+               p.dbpedia_page AS dbpedia_page, p.birth_name AS birth_name,
+               p.description AS description, p.birth_date AS birth_date,
+               p.death_date AS death_date, p.birth_place AS birth_place,
+               p.death_place AS death_place, p.movement AS movement,
+               p.training AS training, p.nationality AS nationality, p.image AS image
+        ORDER BY p.name
         """
         records = self.neo4j_store.run_cypher(query)
-        all_arts = self.get_all_artworks()
+        naples = self.get_all_artworks()
+        elsewhere = self.get_artworks_elsewhere()
         for artist in records:
-            pattern = artist["name"].lower()
-            arts = [a for a in all_arts if pattern in a.get("artist", "").lower()]
-            artist["artworks"] = [a["title"] for a in arts]
-            artist["artwork_count"] = len(arts)
+            artist["artworks"] = [a["title"] for a in naples if a["artist"] == artist["name"]]
+            artist["artwork_count"] = len(artist["artworks"])
+            artist["other_works_count"] = len([a for a in elsewhere if a["artist"] == artist["name"]])
+        self._cache["artists"] = records
         return records
+
+    def get_reference_artists(self) -> List[Dict[str, Any]]:
+        if "reference" not in self._cache:
+            self._cache["reference"] = self.neo4j_store.run_cypher(
+                "MATCH (r:ReferenceArtist) RETURN r.name AS name, r.italian_name AS italian_name ORDER BY r.dbpedia_paintings DESC"
+            )
+        return self._cache["reference"]
+
+    def get_reference_works(self) -> List[Dict[str, Any]]:
+        if "reference_works" not in self._cache:
+            self._cache["reference_works"] = self.neo4j_store.run_cypher(
+                "MATCH (r:ReferenceArtist)-[:PAINTED]->(w:ReferenceWork) RETURN w.title AS title, r.name AS artist, w.museum AS location, '' AS city"
+            )
+        return self._cache["reference_works"]

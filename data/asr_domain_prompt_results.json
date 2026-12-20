@@ -1,0 +1,173 @@
+{
+  "dbpedia_derived_prompt": {
+    "avg_wer_percent": 19.4,
+    "avg_seconds": 2.78,
+    "prompt": "Scholarly inquiries on Caravaggio (Michelangelo Merisi) and Battistello Caracciolo (Giovanni Battista Caracciolo) in Naples, Italy. Masterpieces: The Flagellation of Christ, The Martyrdom of Saint Ursula, The Seven Works of Mercy, Baptism of Christ, Christ Washes the Disciples' Feet, Madonna of the Souls in Purgatory. Venues: Museo di Capodimonte, Museo nazionale di Capodimonte, Palazzo Zevallos Stigliano, Pio Monte della Misericordia, Girolamini, Naples, Chiesa dei Girolamini, Certosa di San Martino. Baroque, chiaroscuro, tenebrism, art history in Naples.",
+    "per_sentence": {
+      "s01": {
+        "wer": 0.0,
+        "seconds": 2.88,
+        "hyp": "Tell me about the Seven Works of Mercy by Caravaggio."
+      },
+      "s02": {
+        "wer": 10.0,
+        "seconds": 3.09,
+        "hyp": "Where can I see the legislation of Christ in Naples?"
+      },
+      "s03": {
+        "wer": 11.1,
+        "seconds": 2.96,
+        "hyp": "Is the liberation of Saint Puccino located at Capodimonte?"
+      },
+      "s04": {
+        "wer": 0.0,
+        "seconds": 2.92,
+        "hyp": "What is the significance of Battistello Caracciolo's work in Naples?"
+      },
+      "s05": {
+        "wer": 10.0,
+        "seconds": 2.56,
+        "hyp": "Can you tell me the Martyrdom of Saint Ursula?"
+      },
+      "s06": {
+        "wer": 0.0,
+        "seconds": 2.65,
+        "hyp": "I want to visit Pio Monte della Misericordia today."
+      },
+      "s07": {
+        "wer": 37.5,
+        "seconds": 2.49,
+        "hyp": "Caravaggio painted the washing of the feet."
+      },
+      "s08": {
+        "wer": 0.0,
+        "seconds": 2.57,
+        "hyp": "Tell me about Christ at the Column and its history."
+      },
+      "s09": {
+        "wer": 75.0,
+        "seconds": 2.86,
+        "hyp": "Venues in the Naples, Disferi Baroque, chiaroscuro paintings."
+      },
+      "s10": {
+        "wer": 50.0,
+        "seconds": 2.84,
+        "hyp": "Di Certosa di San Martino riletto di Battistello Caracciolo."
+      }
+    }
+  },
+  "pre_dbpedia_hand_written_prompt": {
+    "avg_wer_percent": 15.0,
+    "avg_seconds": 2.63,
+    "prompt": "Scholarly inquiries on Caravaggio (Michelangelo Merisi) and Battistello Caracciolo in Naples, Italy. Masterpieces: The Seven Works of Mercy, The Flagellation of Christ, The Martyrdom of Saint Ursula, The Liberation of Saint Peter, The Washing of the Feet, Christ at the Column, Trinitas Terrestris, Frescoes of the Chapel of the Assunta. Venues: Pio Monte della Misericordia, Museo Nazionale di Capodimonte, Gallerie d'Italia Palazzo Zevallos Stigliano, Certosa di San Martino, Chiesa della Pietà dei Turchini. Baroque, chiaroscuro, tenebrism, art history in Naples.",
+    "per_sentence": {
+      "s01": {
+        "wer": 0.0,
+        "seconds": 2.62,
+        "hyp": "Tell me about the Seven Works of Mercy by Caravaggio."
+      },
+      "s02": {
+        "wer": 10.0,
+        "seconds": 2.72,
+        "hyp": "Where can I see the legislation of Christ in Naples?"
+      },
+      "s03": {
+        "wer": 0.0,
+        "seconds": 2.62,
+        "hyp": "Is the liberation of Saint Peter located at Capodimonte?"
+      },
+      "s04": {
+        "wer": 0.0,
+        "seconds": 2.68,
+        "hyp": "What is the significance of Battistello Caracciolo's work in Naples?"
+      },
+      "s05": {
+        "wer": 10.0,
+        "seconds": 2.61,
+        "hyp": "Can you tell me the Martyrdom of Saint Ursula?"
+      },
+      "s06": {
+        "wer": 0.0,
+        "seconds": 2.72,
+        "hyp": "I want to visit Pio Monte della Misericordia today."
+      },
+      "s07": {
+        "wer": 37.5,
+        "seconds": 2.43,
+        "hyp": "Caravaggio painted the washing of the feet."
+      },
+      "s08": {
+        "wer": 0.0,
+        "seconds": 2.51,
+        "hyp": "Tell me about Christ at the Column and its history."
+      },
+      "s09": {
+        "wer": 62.5,
+        "seconds": 2.61,
+        "hyp": "Venuses in the Naples display Baroque, chiaroscuro paintings."
+      },
+      "s10": {
+        "wer": 30.0,
+        "seconds": 2.8,
+        "hyp": "Di Certosa di San Martino related to Battistello Caracciolo."
+      }
+    }
+  },
+  "no_prompt": {
+    "avg_wer_percent": 38.0,
+    "avg_seconds": 3.73,
+    "prompt": null,
+    "per_sentence": {
+      "s01": {
+        "wer": 20.0,
+        "seconds": 2.43,
+        "hyp": "Tell me about the silent works of mercy by Karapajra."
+      },
+      "s02": {
+        "wer": 20.0,
+        "seconds": 2.28,
+        "hyp": "Where can I see the legislation of priest in Naples?"
+      },
+      "s03": {
+        "wer": 22.2,
+        "seconds": 2.29,
+        "hyp": "Is the liberation of sentient located at Capodimonte?"
+      },
+      "s04": {
+        "wer": 70.0,
+        "seconds": 2.69,
+        "hyp": "What is the significance of Battista Ello Cara? She was work in the Naples."
+      },
+      "s05": {
+        "wer": 10.0,
+        "seconds": 2.32,
+        "hyp": "Can you tell me the martyrdom of Saint Ursula?"
+      },
+      "s06": {
+        "wer": 0.0,
+        "seconds": 2.81,
+        "hyp": "I want to visit Pio Monte della Misericordia today."
+      },
+      "s07": {
+        "wer": 62.5,
+        "seconds": 2.36,
+        "hyp": "Cut or you paint the bottom of the feet."
+      },
+      "s08": {
+        "wer": 0.0,
+        "seconds": 2.35,
+        "hyp": "Tell me about Christ at the column and its history."
+      },
+      "s09": {
+        "wer": 75.0,
+        "seconds": 2.55,
+        "hyp": "When SOS in the Naples display Baroku QR-scope paintings."
+      },
+      "s10": {
+        "wer": 100.0,
+        "seconds": 15.25,
+        "hyp": "be"
+      }
+    }
+  }
+}
