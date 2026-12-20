@@ -9,72 +9,65 @@ The knowledge it answers from comes from **SPARQL queries on DBpedia**, loaded i
 
 ## How it fits together
 
-Voice or text comes in, gets turned into a graph lookup, checked for mistakes, and answered out loud:
+Voice or text comes in, gets matched against the graph, checked for mistakes, answered by the rule-based engine (or, if you tick the box, by a local LLM that queries the graph), and spoken back. A more detailed, step-by-step diagram is in `docs/pipeline_architecture.png`.
 
 ```mermaid
 flowchart TD
-    %% User Layer
     subgraph UI ["Interface"]
         UserVoice["Microphone"]
         UserText["Typed question"]
         Dashboard["Streamlit app / terminal CLI"]
     end
 
-    %% ASR Layer
     subgraph ASR ["Speech-to-text"]
         AudioProc["Normalize & resample audio (16 kHz)"]
-        Whisper["Whisper (runs locally)"]
+        Whisper["Whisper medium (local)<br/>prompt built from the DBpedia data"]
         Transcript["Text"]
     end
 
-    %% Data Pipeline Layer
-    subgraph Pipeline ["Getting the facts"]
+    subgraph Pipeline ["Getting the facts (one-time)"]
         DBpedia["DBpedia SPARQL endpoint"]
-        SPARQLClient["SPARQL client"]
-        Cache["Local cache (dbpedia_cache.json)"]
+        SPARQLClient["SPARQL client<br/>seeds: the two artists only"]
+        Cache["Local cache<br/>dbpedia_cache.json"]
     end
 
-    %% Knowledge Graph Layer
     subgraph Graph ["Graph database"]
         Neo4jStore["Neo4j (Cypher, in Docker)"]
-        Schema["(:Artist)-[:PAINTED]->(:Artwork)<br/>(:Artwork)-[:LOCATED_AT]->(:Location)<br/>(:Location)-[:IN_CITY]->(:City)"]
+        Schema["(:Artist)-[:PAINTED]->(:Artwork)-[:LOCATED_AT]->(:Location)-[:IN_CITY]->(:City)<br/>(:Artwork)-[:DEPICTS]->(:Subject)<br/>(:ReferenceArtist)-[:PAINTED]->(:ReferenceWork)"]
     end
 
-    %% Dialogue & Reasoning Layer
     subgraph Dialogue ["Dialogue logic"]
-        StateTracker["What we're currently talking about"]
-        Inconsistency["Catching wrong claims<br/>- wrong artist<br/>- wrong venue<br/>- wrong city<br/>- artist out of scope"]
-        Generator["Writing the answer"]
+        Index["Entity index built from the graph<br/>(exact + fuzzy matching)"]
+        StateTracker["Dialogue state and pronouns"]
+        Inconsistency["Inconsistency checks (always rule-based)<br/>wrong artist / venue / city, out-of-scope artist"]
+        Generator["Rule-based answer (default)"]
+        LLM["Optional LLM mode: qwen2.5:7b in Ollama<br/>question -> read-only Cypher -> answer from the rows<br/>validator, repair, retries, verifier"]
     end
 
-    %% TTS Layer
     subgraph TTS ["Text-to-speech"]
         Synthesizer["Edge-TTS (or pyttsx3 offline)"]
         AudioResponse["Spoken reply"]
     end
 
-    %% Flow Connections
-    UserVoice --> AudioProc
-    AudioProc --> Whisper
-    Whisper --> Transcript
+    UserVoice --> AudioProc --> Whisper --> Transcript
     UserText --> Transcript
 
-    DBpedia --> SPARQLClient
-    SPARQLClient --> Cache
-    Cache --> Neo4jStore
+    DBpedia --> SPARQLClient --> Cache --> Neo4jStore
     Neo4jStore --- Schema
 
-    Transcript --> StateTracker
-    StateTracker --> Inconsistency
+    Transcript --> Index --> StateTracker --> Inconsistency
+    Neo4jStore -. names and titles .- Index
     Neo4jStore -. checks against .- Inconsistency
-
-    Inconsistency --> Generator
+    Inconsistency -- "no contradiction, checkbox off" --> Generator
+    Inconsistency -. "no contradiction, checkbox on" .-> LLM
+    LLM -. "any failure: fallback" .-> Generator
     Neo4jStore -. facts .- Generator
-    StateTracker -. context .- Generator
+    Neo4jStore -. read-only query .- LLM
 
     Generator --> Synthesizer
+    LLM --> Synthesizer
+    Inconsistency -- "contradiction: corrective reply" --> Synthesizer
     Synthesizer --> AudioResponse
-    Generator --> Dashboard
     AudioResponse --> Dashboard
 ```
 
@@ -154,6 +147,7 @@ A dash means DBpedia has no value, and the chatbot says so instead of inventing 
 - Docker, with a Neo4j container called `neo4j-nlp` (create it once with
   `docker run -d --name neo4j-nlp -p 7474:7474 -p 7687:7687 -e NEO4J_AUTH=neo4j/password neo4j:latest`).
   There's no fallback — the app won't start without Neo4j reachable at `bolt://localhost:7687`.
+- Optional, only for the LLM mode: [Ollama](https://ollama.com) with the model pulled once (`ollama pull qwen2.5:7b`). Without it the app runs normally and the checkbox is disabled.
 - A virtual environment:
 ```bash
 python3 -m venv .venv
@@ -165,7 +159,7 @@ pip install -r requirements.txt
 ```bash
 ./run.sh
 ```
-This starts the `neo4j-nlp` container if it's not already running, waits for it to be ready, then launches the app.
+This starts the `neo4j-nlp` container if it's not already running, waits for it to be ready, tells you whether Ollama is available for the optional LLM mode, then launches the app at `http://localhost:8502`.
 
 ### Doing it step by step instead
 
@@ -194,10 +188,10 @@ ollama pull qwen2.5:7b
 .venv/bin/python scripts/benchmark_llm_mode.py qwen2.5:7b   # re-run the comparison
 ```
 
-Run the tests:
+Run the tests (Neo4j must be running; Ollama is not needed, the LLM-mode tests use a fake model):
 ```bash
-.venv/bin/pytest tests/
-.venv/bin/python tests/stress_test_150.py   # 150-case stress benchmark
+.venv/bin/pytest tests/                     # 57 tests: 56 pass, 1 skipped (the Whisper test needs an audio file)
+.venv/bin/python tests/stress_test_150.py   # 150-case stress benchmark, 150/150
 ```
 The audio recordings and the reference sentences used for the ASR experiments are not part of the project; their measured results are kept in `data/asr_*.json`. Everything else runs without them: the end-to-end Whisper test is skipped, and the ASR benchmark scripts print a message instead of running.
 
@@ -208,12 +202,12 @@ The audio recordings and the reference sentences used for the ASR experiments ar
 ```
 NLP-Project/
 ├── app.py                         # The Streamlit app
-├── run.sh                         # One-command launch (starts Neo4j if needed)
+├── run.sh                         # One-command launch (starts Neo4j if needed, checks Ollama)
 ├── TECHNICAL_REPORT.pdf           # The project report
 ├── presentation.pptx              # Slide deck
 ├── requirements.txt
 ├── config/
-│   └── settings.py                # SPARQL, Neo4j, ASR, TTS settings
+│   └── settings.py                # SPARQL, Neo4j, ASR, TTS and LLM settings
 ├── docs/
 │   └── pipeline_architecture.png  # Diagram used in the report
 ├── src/
@@ -244,14 +238,17 @@ NLP-Project/
 │   └── accent_calibration_panel.py # A small Streamlit tool for recording test sentences
 ├── tests/
 │   ├── conftest.py
-│   ├── test_dialogue.py           # Multi-turn conversation & pronoun resolution
-│   ├── test_inconsistency.py      # Every inconsistency type
-│   ├── test_asr.py                # Word Error Rate tests
+│   ├── test_dialogue.py           # Multi-turn conversation, pronouns, DBpedia-only graph (7)
+│   ├── test_inconsistency.py      # Every inconsistency type and regression cases (21)
+│   ├── test_llm_mode.py           # LLM mode with a fake model: safety, verifier, fallback, prompt (26)
+│   ├── test_asr.py                # Word Error Rate tests (3)
 │   └── stress_test_150.py         # 150-case stress benchmark
 └── data/
-    ├── dbpedia_cache.json         # Cached corpus built from the SPARQL results
+    ├── dbpedia_cache.json           # Cached corpus built from the SPARQL results
     ├── dbpedia_cache.entities.jsonl # Raw per-entity SPARQL responses (lets a rebuild resume offline)
-    ├── llm_mode_results.json      # LLM mode benchmark (qwen2.5:7b and phi3), plus model comparison files
+    ├── asr_*.json                   # Results of the four ASR experiments
+    ├── llm_mode_results.json        # LLM mode benchmark (qwen2.5:7b final, phi3)
+    ├── llm_mode_model_comparison.json # Earlier comparison including llama3.1
     └── stress_test_report_150.json
 ```
 
