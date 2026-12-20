@@ -108,13 +108,13 @@ On 26 free-form test questions (`scripts/benchmark_llm_mode.py`):
 | Engine | Correct | Wrong answers shown to the user | Median time |
 |---|:---:|:---:|:---:|
 | Rule-based | 21 / 26 | 5 | ~5 ms |
-| **LLM mode, qwen2.5:7b** | **26 / 26** | **0** | 5.8 s |
+| **LLM mode, qwen2.5:7b** | **26 / 26** | **0** | 4.8 s |
 | LLM mode, llama3.1 (8B)\* | 22 / 26 | 3 | 6.2 s |
-| LLM mode, phi3 (3.8B) | 21 / 26 | 3 | 5.5 s |
+| LLM mode, phi3 (3.8B)\* | 21 / 26 | 3 | 5.5 s |
 
-\*Measured with the previous prompt version (before the output was shortened and the repair layer was added); the other rows use the final prompt. Results are in `data/llm_mode_results.json` and `data/llm_mode_model_comparison.json`.
+\*Measured with earlier versions of the prompt; the qwen2.5:7b row uses the final one. Results are in `data/llm_mode_results.json` and `data/llm_mode_model_comparison.json`.
 
-The LLM is better at questions that need filtering or aggregation ("which Caravaggio paintings in Naples were painted before 1608?": 7/7 against 4/7), at the cost of about six seconds per answer on an Apple M4.
+The LLM is better at questions that need filtering or aggregation ("which Caravaggio paintings in Naples were painted before 1608?": 7/7 against 4/7), at the cost of about five seconds per answer on an Apple M4.
 
 ---
 
@@ -190,7 +190,7 @@ ollama pull qwen2.5:7b
 
 Run the tests (Neo4j must be running; Ollama is not needed, the LLM-mode tests use a fake model):
 ```bash
-.venv/bin/pytest tests/                     # 57 tests: 56 pass, 1 skipped (the Whisper test needs an audio file)
+.venv/bin/pytest tests/                     # 58 tests: 57 pass, 1 skipped (the Whisper test needs an audio file)
 .venv/bin/python tests/stress_test_150.py   # 150-case stress benchmark, 150/150
 ```
 The audio recordings and the reference sentences used for the ASR experiments are not part of the project; their measured results are kept in `data/asr_*.json`. Everything else runs without them: the end-to-end Whisper test is skipped, and the ASR benchmark scripts print a message instead of running.
@@ -238,7 +238,7 @@ NLP-Project/
 │   └── accent_calibration_panel.py # A small Streamlit tool for recording test sentences
 ├── tests/
 │   ├── conftest.py
-│   ├── test_dialogue.py           # Multi-turn conversation, pronouns, DBpedia-only graph (7)
+│   ├── test_dialogue.py           # Multi-turn conversation, pronouns, DBpedia-only graph (8)
 │   ├── test_inconsistency.py      # Every inconsistency type and regression cases (21)
 │   ├── test_llm_mode.py           # LLM mode with a fake model: safety, verifier, fallback, prompt (26)
 │   ├── test_asr.py                # Word Error Rate tests (3)

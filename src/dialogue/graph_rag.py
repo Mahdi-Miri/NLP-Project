@@ -156,10 +156,8 @@ def validate_cypher(cypher: str, max_rows: int) -> Tuple[bool, str]:
         return False, f"forbidden keyword: {forbidden.group(1).upper()}"
     if not re.search(r"\bRETURN\b", without_strings, re.IGNORECASE):
         return False, "query has no RETURN"
-    match = LIMIT_CLAUSE.search(text)
-    if match:
-        if int(match.group(1)) > max_rows:
-            text = LIMIT_CLAUSE.sub(f"LIMIT {max_rows}", text)
+    if LIMIT_CLAUSE.search(text):
+        text = LIMIT_CLAUSE.sub(f"LIMIT {max_rows}", text)
     else:
         text = f"{text} LIMIT {max_rows}"
     return True, text

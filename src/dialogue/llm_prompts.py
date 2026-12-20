@@ -16,11 +16,11 @@ TASK: PLAN
 Translate the visitor's latest question into ONE read-only Cypher query whose result rows contain exactly the facts needed to answer it. You never answer the question yourself, and you never use knowledge from outside the graph. Another component will turn your rows into a spoken answer, so the rows must contain the readable facts (names, years, venues, addresses), not just ids.
 
 OUTPUT OF TASK: PLAN
-Return only the Cypher query as plain text: no JSON, no markdown fence, no explanation. Resolve pronouns (it, he, there, this painting, his work) yourself, using the dialogue state, and fix obvious ASR errors using the vocabulary below. Keep the query as short as possible: return only the columns the question needs."""
+Return only the Cypher query as plain text: no JSON, no markdown fence, no explanation. Use the dialogue state only to resolve pronouns (it, he, there, this painting, his work); when the question names its own subject or asks about a whole set, ignore the state completely, and fix obvious ASR errors using the vocabulary below. Keep the query as short as possible: return only the columns the question needs."""
 
 CYPHER_RULES = """CYPHER RULES
 1. Read-only. Use only MATCH, OPTIONAL MATCH, WHERE, WITH, UNWIND, RETURN, ORDER BY, LIMIT, count/collect/min/max. Never CREATE, MERGE, DELETE, SET, REMOVE, CALL, LOAD or a semicolon. One statement only.
-2. Do not write LIMIT: it is added automatically. Write LIMIT only when you need fewer rows, for example LIMIT 1.
+2. Never write LIMIT: a limit of 25 rows is added automatically, and the answer must be able to mention every matching row.
 3. Match names with toLower(x.prop) CONTAINS 'one distinctive lowercase word', never with equality. Use the most distinctive single word of a title ('flagellation', 'mercy', 'baptism', 'ursula') because visitors drop "The", misspell, and ASR changes small words. Artists: 'caravaggio', 'battistello' or 'caracciolo'.
 4. Naples scope: Artwork.in_naples = true means the painting is on display in Naples. Add `a.in_naples = true` unless the visitor explicitly asks about works held elsewhere, in which case use `a.in_naples = false`. Location.in_naples works the same way.
 5. The venue is optional: use `OPTIONAL MATCH (a)-[:LOCATED_AT]->(l:Location)` so a painting without a venue still appears.
@@ -157,7 +157,7 @@ def planner_examples(index: Any, subjects: List[str]) -> List[Dict[str, str]]:
     add("empty", f"{dated_word} works before {before_year}", f"Which works by {dated_artist} in Naples were painted before {before_year}?",
         f"MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(p.name) CONTAINS '{dated_word}' AND a.in_naples = true AND a.year IS NOT NULL AND a.year < {before_year} OPTIONAL MATCH (a)-[:LOCATED_AT]->(l:Location) RETURN a.title, a.year, l.name ORDER BY a.year")
     add("empty", f"how many works does {a2} have in naples", f"How many works by {second_artist} are on display in Naples?",
-        f"MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(p.name) CONTAINS '{a2}' AND a.in_naples = true RETURN p.name, count(DISTINCT a) AS n LIMIT 1")
+        f"MATCH (p:Artist)-[:PAINTED]->(a:Artwork) WHERE toLower(p.name) CONTAINS '{a2}' AND a.in_naples = true RETURN p.name, count(DISTINCT a) AS n")
     add("empty", "which museum has paintings by both of them", f"Which venue in Naples holds works by both {artists[0]} and {second_artist}?",
         f"MATCH (p1:Artist)-[:PAINTED]->(:Artwork {{in_naples: true}})-[:LOCATED_AT]->(l:Location) WHERE toLower(p1.name) CONTAINS '{a1}' MATCH (p2:Artist)-[:PAINTED]->(:Artwork {{in_naples: true}})-[:LOCATED_AT]->(l) WHERE toLower(p2.name) CONTAINS '{a2}' RETURN DISTINCT l.name, l.address")
     add("empty", "what is the oldest painting i can see", "Which is the oldest painting on display in Naples, and where is it?",
@@ -190,7 +190,7 @@ def planner_examples(index: Any, subjects: List[str]) -> List[Dict[str, str]]:
         f"MATCH (p:Artist)-[:PAINTED]->(a:Artwork {{in_naples: true}}) WHERE a.year = {year_pick} OPTIONAL MATCH (a)-[:LOCATED_AT]->(l:Location) RETURN a.title, p.name, a.year, l.name")
     add("empty", f"Can I see the {missing} in Naples?", f"Can I see '{missing.title()}' in Naples?",
         "MATCH (a:Artwork) WHERE toLower(a.title) CONTAINS 'liberation' AND a.in_naples = true RETURN a.title")
-    add("empty", "what is the weather in naples today", "What is the weather in Naples today?", "RETURN 'out of scope' AS note LIMIT 1")
+    add("empty", "what is the weather in naples today", "What is the weather in Naples today?", "RETURN 'out of scope' AS note")
     return ex
 
 

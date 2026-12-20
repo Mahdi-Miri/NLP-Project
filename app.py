@@ -393,7 +393,7 @@ with col_chat:
     st.markdown("### Spoken Voice & Text Inquiry")
 
     use_llm = st.checkbox(
-        f"Use the LLM to answer (local {config.llm.model}, about 6 s per answer)",
+        "Use the LLM to answer",
         value=False,
         key="use_llm_checkbox",
         disabled=not llm_ready,

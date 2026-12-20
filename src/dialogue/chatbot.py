@@ -301,14 +301,14 @@ class NeapolitanArtChatbot:
             info = next((a for a in self.index.artists if a["name"].lower() == artist.lower()), {})
             paragraphs = []
 
-            if any(w in u_lower for w in ["born", "birth", "birthplace", "native"]) and (info.get("birth_date") or info.get("birth_place")):
+            if re.search(r"\b(born|birth|birthplace|native)\b", u_lower) and (info.get("birth_date") or info.get("birth_place")):
                 resp = f"{artist} was born"
                 if info.get("birth_place"):
                     resp += f" in {info['birth_place']}"
                 if info.get("birth_date"):
                     resp += f" on {info['birth_date']}"
                 return resp + "."
-            if any(w in u_lower for w in ["died", "death", "die "]) and (info.get("death_date") or info.get("death_place")):
+            if re.search(r"\b(die|died|dies|death|dead)\b", u_lower) and (info.get("death_date") or info.get("death_place")):
                 resp = f"{artist} died"
                 if info.get("death_place"):
                     resp += f" in {info['death_place']}"

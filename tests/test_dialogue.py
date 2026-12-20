@@ -63,3 +63,8 @@ def test_artist_birth_question_uses_dbpedia(bot):
 def test_artwork_dimensions_from_dbpedia(bot):
     res = bot.process_utterance("What are the dimensions of The Seven Works of Mercy?")
     assert "390" in res.system_response and "260" in res.system_response
+
+
+def test_death_question_with_question_mark_uses_dbpedia(bot):
+    res = bot.process_utterance("When did Caravaggio die?")
+    assert "1610-07-18" in res.system_response and "Porto Ercole" in res.system_response

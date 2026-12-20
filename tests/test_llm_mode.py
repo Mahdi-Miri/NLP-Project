@@ -65,6 +65,8 @@ def test_validator_adds_and_caps_limit_and_ignores_keywords_inside_strings():
     assert ok and cleaned.endswith("LIMIT 25")
     ok, cleaned = validate_cypher("MATCH (a:Artwork) RETURN a.title LIMIT 5000", 25)
     assert ok and cleaned.endswith("LIMIT 25")
+    ok, cleaned = validate_cypher("MATCH (a:Artwork) RETURN a.title LIMIT 1", 25)
+    assert ok and cleaned.endswith("LIMIT 25")
 
 
 def test_neo4j_session_is_read_only(graph):
