@@ -14,13 +14,13 @@ def main():
     print("Type 'exit' or 'quit' to terminate. Type 'reset' to clear context.")
     print("=" * 65)
 
-    use_llm = "--llm" in sys.argv[1:]
+    use_llm = "--no-llm" not in sys.argv[1:]
     bot = NeapolitanArtChatbot()
     if use_llm:
         if bot.llm_available():
-            print(f"LLM mode ON ({config.llm.model} via Ollama). The first answer warms up the model and is slower.")
+            print(f"LLM engine ON ({config.llm.model} via Ollama). The first answer warms up the model and is slower.")
         else:
-            print(f"LLM mode requested but unavailable ({bot.llm_unavailable_reason}); using the rule-based engine.")
+            print(f"LLM unavailable ({bot.llm_unavailable_reason}); using the rule-based safety net.")
             use_llm = False
 
     while True:
@@ -50,7 +50,7 @@ def main():
             if result.llm_cypher:
                 print(f"[Cypher: {result.llm_cypher}]")
             if result.llm_note:
-                print(f"[LLM fallback reason: {result.llm_note}]")
+                print(f"[LLM failure reason: {result.llm_note}]")
             print(f"\n[Dialogue State: Artist='{result.active_artist}', Artwork='{result.active_artwork}', Location='{result.active_location}']")
 
         except KeyboardInterrupt:

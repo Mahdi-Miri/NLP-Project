@@ -248,12 +248,12 @@ def test_verifier_guided_retry_rewrites_a_rejected_answer(graph):
             self.calls += 1
             if is_plan_request(messages):
                 return GOOD_CYPHER
-            return "The Flagellation of Christ is by Caravaggio." if self.calls == 2 else "The Flagellation of Christ was painted in 1607."
+            return "The Flagellation of Christ was painted in 1999." if self.calls == 2 else "The Flagellation of Christ was painted in 1607."
 
     chat = TwoStepChat([GOOD_CYPHER], "")
     result = make_bot(graph, chat).process_utterance("When was the Flagellation painted?", use_llm=True)
     assert result.answer_source == "llm-graphrag"
-    assert "1607" in result.system_response and "Caravaggio" not in result.system_response
+    assert "1607" in result.system_response and "1999" not in result.system_response
 
 
 def test_extract_cypher_accepts_plain_text_fences_and_json():
@@ -262,3 +262,35 @@ def test_extract_cypher_accepts_plain_text_fences_and_json():
     assert extract_cypher("MATCH (a:Artwork) RETURN a.title") == "MATCH (a:Artwork) RETURN a.title"
     assert extract_cypher("```cypher\nMATCH (a:Artwork) RETURN a.title\n```") == "MATCH (a:Artwork) RETURN a.title"
     assert extract_cypher('{"cypher": "MATCH (a) RETURN a.title"}') == "MATCH (a) RETURN a.title"
+
+
+def llm_json(verdict, answer):
+    return json.dumps({"verdict": verdict, "answer": answer})
+
+
+def test_llm_verdict_adds_an_inconsistency_the_rules_do_not_catch(graph):
+    chat = FakeChat([GOOD_CYPHER], llm_json("artist_mismatch", "The Flagellation of Christ is by Caravaggio, not by Battistello."))
+    bot = make_bot(graph, chat)
+    result = bot.process_utterance("Where is the flagellation hanging nowadays?", use_llm=True)
+    assert result.inconsistency_report.is_inconsistent is True
+    assert result.inconsistency_report.inconsistency_type.value == "artist_mismatch"
+    assert result.answer_source == "llm-graphrag"
+    assert bot.tracker.get_state().active_artwork is None
+
+
+def test_consistent_verdict_updates_state_and_invalid_verdict_counts_as_consistent(graph):
+    answer = "The Flagellation of Christ was painted in 1607 and hangs in the Museo di Capodimonte."
+    for verdict in ("consistent", "nonsense"):
+        bot = make_bot(graph, FakeChat([GOOD_CYPHER], llm_json(verdict, answer)))
+        result = bot.process_utterance("Where is the flagellation hanging nowadays?", use_llm=True)
+        assert result.inconsistency_report.is_inconsistent is False
+        assert result.active_artwork == "The Flagellation of Christ"
+
+
+def test_rule_detector_wins_before_the_llm_and_templates_are_the_last_resort(graph):
+    chat = FakeChat(["MATCH (n) DETACH DELETE n"], "ignored")
+    bot = make_bot(graph, chat)
+    first = bot.process_utterance("Did Battistello paint the Seven Works of Mercy?", use_llm=True)
+    assert first.answer_source == "inconsistency detector" and chat.calls == 0
+    second = bot.process_utterance("Tell me about the Flagellation of Christ", use_llm=True)
+    assert second.answer_source == "rule-based (LLM fallback)"

@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from src.data_pipeline.graph_db import NeapolitanArtGraph
 from src.dialogue.entity_index import EntityIndex
 from src.dialogue.graph_rag import GraphRAGAnswerer
-from src.dialogue.inconsistency import InconsistencyDetector, InconsistencyReport
+from src.dialogue.inconsistency import InconsistencyDetector, InconsistencyReport, InconsistencyType
 from src.dialogue.state_tracker import DialogueStateTracker
 
 logger = logging.getLogger(__name__)
@@ -138,20 +138,30 @@ class NeapolitanArtChatbot:
         if not result.ok:
             self._last_failed_cypher = result.cypher
             return None, result.error
-        entities = rag.entities_from_rows(result.rows)
-        self.tracker.update_with_turn(
-            user_utterance=utterance,
-            system_response=result.text,
-            artwork=entities["artwork"],
-            artist=entities["artist"],
-            location=entities["location"],
-        )
-        current = self.tracker.get_state()
+        if result.verdict != "consistent":
+            report = InconsistencyReport(
+                is_inconsistent=True,
+                inconsistency_type=InconsistencyType(result.verdict),
+                explanation=result.text,
+            )
+            self.tracker.update_with_turn(user_utterance=utterance, system_response=result.text, inconsistency=report)
+            current = self.tracker.get_state()
+        else:
+            report = InconsistencyReport(is_inconsistent=False)
+            entities = rag.entities_from_rows(result.rows)
+            self.tracker.update_with_turn(
+                user_utterance=utterance,
+                system_response=result.text,
+                artwork=entities["artwork"],
+                artist=entities["artist"],
+                location=entities["location"],
+            )
+            current = self.tracker.get_state()
         return (
             ChatbotTurnResult(
                 user_utterance=utterance,
                 system_response=result.text,
-                inconsistency_report=InconsistencyReport(is_inconsistent=False),
+                inconsistency_report=report,
                 active_artist=current.active_artist,
                 active_artwork=current.active_artwork.get("title") if current.active_artwork else None,
                 active_location=current.active_location.get("name") if current.active_location else None,

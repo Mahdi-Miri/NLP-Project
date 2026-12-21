@@ -9,6 +9,13 @@ from pydantic import BaseModel, Field
 from config.settings import config
 from src.dialogue.llm_prompts import answer_request, plan_request, shared_prefix
 
+VERDICTS = ("consistent", "artist_mismatch", "location_mismatch", "city_mismatch", "out_of_scope_artist")
+ANSWER_SCHEMA = {
+    "type": "object",
+    "properties": {"verdict": {"type": "string", "enum": list(VERDICTS)}, "answer": {"type": "string"}},
+    "required": ["verdict", "answer"],
+}
+
 logger = logging.getLogger(__name__)
 
 FORBIDDEN_KEYWORDS = re.compile(
@@ -29,6 +36,7 @@ class LLMAnswer(BaseModel):
     rows: List[Dict[str, Any]] = Field(default_factory=list)
     seconds: float = 0.0
     error: Optional[str] = None
+    verdict: str = "consistent"
 
 
 class OllamaChat:
@@ -114,6 +122,8 @@ def retry_hint(error: str) -> str:
         return "A variable was used without being matched. Introduce every variable in a MATCH or OPTIONAL MATCH before using it, for example OPTIONAL MATCH (a)-[:LOCATED_AT]->(l:Location) for the venue l."
     if "patternexpression" in low or "pattern expression" in low or "multiple statements" in low or "more than one return" in low:
         return "Write one query: MATCH ... OPTIONAL MATCH ... WHERE ... RETURN ... LIMIT n, with a single RETURN at the very end. Never put relationship patterns inside RETURN or WHERE."
+    if "no rows" in low:
+        return "The query returned no rows, so a filter was too strict, probably a claim from the question used as a condition. Query again with ONLY the distinctive word of the work's title (or of the artist or venue the question is about): no artist, venue, city, in_naples or year filter. Return a.title, p.name, l.name, a.in_naples, so that the true facts can be compared with what the visitor said."
     if "invalid input" in low and "where" in low:
         return "WHERE is only valid right after MATCH, OPTIONAL MATCH or WITH, never after RETURN or after an AS alias."
     return "Use only the labels, properties and relationships described above and keep the query simple."
@@ -163,7 +173,7 @@ def validate_cypher(cypher: str, max_rows: int) -> Tuple[bool, str]:
     return True, text
 
 
-def verify_answer(answer: str, rows: List[Dict[str, Any]], question: str, name_groups: Optional[List[set]] = None) -> Tuple[bool, str]:
+def verify_answer(answer: str, rows: List[Dict[str, Any]], question: str, name_groups: Optional[List[set]] = None, extra_allowed: Optional[set] = None) -> Tuple[bool, str]:
     if not answer.strip():
         return False, "empty answer"
     if HEDGES.search(answer):
@@ -184,7 +194,7 @@ def verify_answer(answer: str, rows: List[Dict[str, Any]], question: str, name_g
                 if f"-{MONTHS[lowered]:02d}-" not in allowed:
                     return False, f"month '{word}' does not match a date in the retrieved rows"
                 continue
-            if lowered in allowed or lowered in DOMAIN_WORDS:
+            if lowered in allowed or lowered in DOMAIN_WORDS or lowered in (extra_allowed or set()):
                 continue
             if any(lowered in group and any(other in allowed for other in group if other != lowered) for group in (name_groups or [])):
                 continue
@@ -202,6 +212,7 @@ class GraphRAGAnswerer:
         if prompt_tokens > 0.8 * config.llm.num_ctx:
             logger.warning("LLM prompt is about %d tokens, close to num_ctx=%d; raise config.llm.num_ctx", prompt_tokens, config.llm.num_ctx)
         self._name_groups = self._build_name_groups()
+        self._scope_words = {t.lower().strip("'") for a in entity_index.artists for t in re.findall(r"[A-Za-zÀ-ÿ']+", a['name']) if len(t) >= 4}
 
     def _state_text(self, state: Dict[str, Optional[str]]) -> str:
         parts = [f"{k.replace('active_', 'active ')} = {v}" for k, v in state.items() if v]
@@ -224,14 +235,26 @@ class GraphRAGAnswerer:
         )
         return {"cypher": extract_cypher(raw), "raw": raw}
 
-    def _verbalize(self, question: str, rows: List[Dict[str, Any]], rejected: Optional[Tuple[str, str]] = None) -> str:
+    @staticmethod
+    def parse_answer(raw: str) -> Tuple[str, str]:
+        try:
+            data = json.loads(raw)
+            verdict = str(data.get("verdict", "consistent"))
+            answer = str(data.get("answer", "")).strip()
+        except (ValueError, AttributeError):
+            return "consistent", raw.strip()
+        return (verdict if verdict in VERDICTS else "consistent"), answer
+
+    def _verbalize(self, question: str, rows: List[Dict[str, Any]], rejected: Optional[Tuple[str, str]] = None) -> Tuple[str, str]:
         messages = list(self._prefix)
         messages.append({"role": "user", "content": answer_request(question, rows)})
         if rejected:
-            messages.append({"role": "assistant", "content": rejected[0]})
-            messages.append({"role": "user", "content": f"That answer was rejected: {rejected[1]}.\nWrite it again using only facts that appear in the rows; do not name anything that is not in the rows."})
-            return self.chat.complete(messages, None, config.llm.answer_max_tokens, temperature=config.llm.retry_temperature, seed=config.llm.seed + 1)
-        return self.chat.complete(messages, None, config.llm.answer_max_tokens)
+            messages.append({"role": "assistant", "content": json.dumps({"verdict": rejected[2], "answer": rejected[0]}, ensure_ascii=False)})
+            messages.append({"role": "user", "content": f"That answer was rejected: {rejected[1]}.\nReturn the JSON again, using only facts that appear in the rows; do not name anything that is not in the rows or in the question."})
+            raw = self.chat.complete(messages, ANSWER_SCHEMA, config.llm.answer_max_tokens, temperature=config.llm.retry_temperature, seed=config.llm.seed + 1)
+        else:
+            raw = self.chat.complete(messages, ANSWER_SCHEMA, config.llm.answer_max_tokens)
+        return self.parse_answer(raw)
 
     def _build_name_groups(self) -> List[set]:
         names: List[str] = [a["name"] for a in self.index.artists]
@@ -256,6 +279,7 @@ class GraphRAGAnswerer:
         result = LLMAnswer()
         failed: Optional[Tuple[str, str, str]] = None
         rows: List[Dict[str, Any]] = []
+        empty_retry_used = False
         llm_question = pronoun_resolved(question, state)
         try:
             for attempt in range(config.llm.max_cypher_retries + 1):
@@ -274,22 +298,33 @@ class GraphRAGAnswerer:
                     failed = (plan["raw"], cleaned, f"Neo4j error: {str(exc)[:300]}")
                     result.error = f"Cypher error: {str(exc)[:200]}"
                     continue
+                if not rows and not empty_retry_used and attempt < config.llm.max_cypher_retries:
+                    empty_retry_used = True
+                    failed = (plan["raw"], cleaned, "the query returned no rows")
+                    continue
                 result.error = None
                 break
             if result.error:
                 return self._finish(result, started)
 
             result.rows = rows
-            text = self._verbalize(result.standalone_question, rows)
+            verdict, text = self._verbalize(result.standalone_question, rows)
             context = f"{question} {result.standalone_question}"
-            ok, reason = verify_answer(text, rows, context, self._name_groups)
+            ok, reason = verify_answer(text, rows, context, self._name_groups, self._scope_words)
             if not ok:
-                text = self._verbalize(result.standalone_question, rows, rejected=(text, reason))
-                ok, reason = verify_answer(text, rows, context, self._name_groups)
+                verdict, text = self._verbalize(result.standalone_question, rows, rejected=(text, reason, verdict))
+                ok, reason = verify_answer(text, rows, context, self._name_groups, self._scope_words)
+            if ok and verdict == "consistent" and text.lower().startswith("to clarify"):
+                ok, reason = False, "the verdict is consistent but the answer corrects the visitor"
+                verdict, text = self._verbalize(result.standalone_question, rows, rejected=(text, reason, verdict))
+                ok, reason = verify_answer(text, rows, context, self._name_groups, self._scope_words)
+                if ok and verdict == "consistent" and text.lower().startswith("to clarify"):
+                    ok, reason = False, "the verdict is still consistent although the answer corrects the visitor"
             if not ok:
                 result.error = f"answer rejected by verifier: {reason}"
                 result.text = text
                 return self._finish(result, started)
+            result.verdict = verdict
             result.ok = True
             result.text = text
         except Exception as exc:

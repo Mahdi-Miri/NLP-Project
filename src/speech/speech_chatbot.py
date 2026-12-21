@@ -38,7 +38,7 @@ class NeapolitanSpeechChatbot:
         self.tts = tts or TextToSpeechSynthesizer()
 
     def process_voice_turn(
-        self, audio_source: Union[str, Path, bytes, np.ndarray], generate_speech: bool = True, use_llm: bool = False
+        self, audio_source: Union[str, Path, bytes, np.ndarray], generate_speech: bool = True, use_llm: bool = True
     ) -> SpeechTurnResult:
         transcript, _ = self.asr.transcribe(audio_source)
         if not transcript.strip():
@@ -72,7 +72,7 @@ class NeapolitanSpeechChatbot:
         )
 
     def process_text_turn(
-        self, text_input: str, generate_speech: bool = True, use_llm: bool = False
+        self, text_input: str, generate_speech: bool = True, use_llm: bool = True
     ) -> SpeechTurnResult:
         dialogue_result = self.chatbot.process_utterance(text_input, use_llm=use_llm)
         audio_path = None

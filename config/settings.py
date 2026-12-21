@@ -39,9 +39,9 @@ class LLMSettings(BaseModel):
     top_k: int = 20
     repeat_penalty: float = 1.0
     seed: int = 7
-    num_ctx: int = 8192
+    num_ctx: int = 12288
     plan_max_tokens: int = 200
-    answer_max_tokens: int = 90
+    answer_max_tokens: int = 130
     keep_alive: str = "30m"
     request_timeout_seconds: int = 60
     max_rows: int = 25

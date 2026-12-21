@@ -277,6 +277,8 @@ def load_system_pipeline():
     asr = SpeechRecognizer()
     tts = TextToSpeechSynthesizer()
     pipeline = NeapolitanSpeechChatbot(chatbot=chatbot, asr=asr, tts=tts)
+    if chatbot.llm_available():
+        chatbot.warm_up_llm()
     return client, graph, pipeline
 
 
@@ -310,7 +312,7 @@ with st.sidebar:
     st.markdown(f"**SPARQL Endpoint:** `https://dbpedia.org/sparql`")
     st.markdown(f"**ASR Model:** `OpenAI Whisper ({config.speech.asr_model_name})`")
     st.markdown(f"**TTS Synthesizer:** `{config.speech.tts_engine.upper()} ({config.speech.tts_voice})`")
-    st.markdown(f"**Optional LLM:** `{config.llm.model} via Ollama (local)`")
+    st.markdown(f"**LLM:** `{config.llm.model} via Ollama (local)`")
 
     st.markdown("---")
     st.subheader("Dialogue Controls")
@@ -333,14 +335,13 @@ with st.sidebar:
     st.markdown("---")
     st.subheader("Answer Engine")
     llm_ready = pipeline.chatbot.llm_available()
-    if not llm_ready:
-        st.caption(f"LLM option unavailable: start Ollama with the model '{config.llm.model}' to enable it.")
-    elif st.session_state.get("use_llm_checkbox"):
+    if llm_ready:
         st.markdown(f"Active engine: **LLM** (`{config.llm.model}`, local)")
-        st.caption("Inconsistency detection stays rule-based. Any LLM failure falls back to the rule-based engine.")
+        st.caption("Rule-based inconsistency detector runs first, the LLM answers and may flag new inconsistencies, "
+                   "and the rule-based templates are the safety net if the LLM fails.")
     else:
-        st.markdown("Active engine: **rule-based** (default)")
-        st.caption("Tick 'Use the LLM' above the question box to switch.")
+        st.markdown("Active engine: **rule-based safety net**")
+        st.caption(f"Start Ollama with the model '{config.llm.model}' to enable the LLM.")
 
     st.markdown("---")
     st.subheader("Catalog Statistics")
@@ -392,16 +393,9 @@ with col_state:
 with col_chat:
     st.markdown("### Spoken Voice & Text Inquiry")
 
-    use_llm = st.checkbox(
-        "Use the LLM to answer",
-        value=False,
-        key="use_llm_checkbox",
-        disabled=not llm_ready,
-        help="Ticked: an LLM turns the question into a read-only Cypher query and writes the answer only from the rows Neo4j returns. "
-        "Not ticked: the original rule-based engine answers. Inconsistency detection is rule-based in both cases.",
-    )
-    if use_llm:
-        pipeline.chatbot.warm_up_llm()
+    use_llm = llm_ready
+    if not llm_ready:
+        st.warning(f"The LLM is unavailable ({pipeline.chatbot.llm_unavailable_reason}). Answers come from the rule-based safety net.")
 
     mic_audio = st.audio_input(
         "Record voice question via microphone:",
@@ -466,7 +460,7 @@ with col_chat:
             source_line += f" ({latest['llm_seconds']} s)"
         st.caption(source_line)
         if latest.get("llm_note"):
-            st.caption(f"LLM mode fell back to the rule-based engine: {latest['llm_note']}")
+            st.caption(f"The LLM failed, so the rule-based safety net answered: {latest['llm_note']}")
         if latest.get("cypher"):
             with st.expander("Generated Cypher (read-only, executed on Neo4j)"):
                 st.code(latest["cypher"], language="cypher")

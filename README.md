@@ -9,7 +9,7 @@ The knowledge it answers from comes from **SPARQL queries on DBpedia**, loaded i
 
 ## How it fits together
 
-Voice or text comes in, gets matched against the graph, checked for mistakes, answered by the rule-based engine (or, if you tick the box, by a local LLM that queries the graph), and spoken back. A more detailed, step-by-step diagram is in `docs/pipeline_architecture.png`.
+Voice or text comes in, gets matched against the graph, checked for mistakes by a rule-based detector, answered by a local LLM that queries the graph (with the rule-based templates as a safety net), and spoken back. A more detailed, step-by-step diagram is in `docs/pipeline_architecture.png`.
 
 ```mermaid
 flowchart TD
@@ -39,9 +39,9 @@ flowchart TD
     subgraph Dialogue ["Dialogue logic"]
         Index["Entity index built from the graph<br/>(exact + fuzzy matching)"]
         StateTracker["Dialogue state and pronouns"]
-        Inconsistency["Inconsistency checks (always rule-based)<br/>wrong artist / venue / city, out-of-scope artist"]
-        Generator["Rule-based answer (default)"]
-        LLM["Optional LLM mode: qwen2.5:7b in Ollama<br/>question -> read-only Cypher -> answer from the rows<br/>validator, repair, retries, verifier"]
+        Inconsistency["Rule-based inconsistency detector (runs first)<br/>wrong artist / venue / city, out-of-scope artist"]
+        Generator["Rule-based templates (safety net)"]
+        LLM["Main engine: qwen2.5:7b in Ollama<br/>question -> read-only Cypher -> answer from the rows<br/>+ verdict (may flag a new inconsistency)<br/>validator, repair, retries, verifier"]
     end
 
     subgraph TTS ["Text-to-speech"]
@@ -58,8 +58,7 @@ flowchart TD
     Transcript --> Index --> StateTracker --> Inconsistency
     Neo4jStore -. names and titles .- Index
     Neo4jStore -. checks against .- Inconsistency
-    Inconsistency -- "no contradiction, checkbox off" --> Generator
-    Inconsistency -. "no contradiction, checkbox on" .-> LLM
+    Inconsistency -- "no contradiction" --> LLM
     LLM -. "any failure: fallback" .-> Generator
     Neo4jStore -. facts .- Generator
     Neo4jStore -. read-only query .- LLM
@@ -95,13 +94,24 @@ If you say "who painted it?" or "where is it?" right after asking about a specif
 - **Speech-to-text:** OpenAI Whisper (`medium` model), running locally, no API key needed. The technical report covers how I tuned it on my own accented voice, and a comparison against Groq's free hosted Whisper API.
 - **Text-to-speech:** Edge-TTS, with an offline `pyttsx3` fallback if that's unavailable.
 
-### 5. Optional LLM mode (local, off by default)
-The "Use the LLM to answer" checkbox above the question box, or `--llm` in the terminal CLI, replaces the rule-based answer step with a local LLM, **qwen2.5:7b** running in [Ollama](https://ollama.com). No cloud service and no API key are involved.
+### 5. LLM answer engine (local, default)
+Every turn goes through three stages, in this order:
 
-- The LLM turns the question into a **read-only Cypher query**, Neo4j runs it, and the LLM writes the spoken answer **only from the returned rows**.
-- Safety around it: Neo4j runs the query in a read-only transaction with a timeout; a validator rejects any write clause; a linter adds a missing `OPTIONAL MATCH`; a failed query is retried with an error-specific hint; a verifier checks that every number and name in the answer appears in the rows (and asks once for a rewrite if not). If anything still fails, the turn falls back to the rule-based engine.
-- The inconsistency detector stays rule-based and runs first in both modes.
-- Prompt: one system prompt (task, the full database schema, a live snapshot of the data, Cypher rules, common mistakes, answer rules) plus 25 few-shot user/assistant pairs, all generated from the graph; the visitor's question is always the last user message. Decoding is deterministic (`temperature 0`, `repeat_penalty 1.0`, `num_ctx 8192`).
+1. **Rule-based inconsistency detector** (about 1 ms, no false positives on the 150-case suite). If the question contains a false claim, the system corrects it and stops here.
+2. **Local LLM, qwen2.5:7b in [Ollama](https://ollama.com)**: it turns the question into a **read-only Cypher query**, Neo4j runs it, and the LLM writes the spoken answer **only from the returned rows**. It also returns a *verdict*; if it sees a false claim the rules did not catch, the turn is reported as an inconsistency and the dialogue state is not updated. No cloud service and no API key are involved.
+3. **Rule-based templates** answer only if the LLM is unavailable or fails (unsafe query, empty or invalid result, answer rejected by the verifier). The app shows a warning when Ollama is not running.
+
+- Safety around the LLM: Neo4j runs the query in a read-only transaction with a timeout; a validator rejects any write clause; a linter adds a missing `OPTIONAL MATCH`; a failed query is retried with an error-specific hint; a query that returns no rows is retried once; a verifier checks that every number and name in the answer appears in the rows or the question (and asks once for a rewrite if not).
+- Prompt: one system prompt (task, the full database schema, a live snapshot of the data, Cypher rules, claim-checking rules, common mistakes, answer rules) plus few-shot user/assistant pairs, all generated from the graph; the visitor's question is always the last user message. Decoding is deterministic (`temperature 0`, `num_ctx 12288`).
+
+**Why a hybrid for detection.** Measured on the 150-case stress suite (`scripts/benchmark_llm_detection.py`):
+
+| Detection design | Correct | Precision | Recall | Median time |
+|---|:---:|:---:|:---:|:---:|
+| LLM only (rules only as fallback) | 125 / 150 | 100% | 78.2% | 10.5 s |
+| **Hybrid: rules first, then LLM verdict** | **150 / 150** | **100%** | **100%** | 0 s for caught cases |
+
+The LLM alone missed 24 false claims (artist 11, city 7, venue 6), so the rules run first. Caveat: the suite was written alongside the rules, and some of its phrasings overlap with the LLM's few-shot examples, so these numbers show the design works on the anticipated cases, not that it generalises. The LLM verdict is what can catch phrasings the rules do not anticipate.
 
 On 26 free-form test questions (`scripts/benchmark_llm_mode.py`):
 
@@ -114,7 +124,7 @@ On 26 free-form test questions (`scripts/benchmark_llm_mode.py`):
 
 \*Measured with earlier versions of the prompt; the qwen2.5:7b row uses the final one. Results are in `data/llm_mode_results.json` and `data/llm_mode_model_comparison.json`.
 
-The LLM is better at questions that need filtering or aggregation ("which Caravaggio paintings in Naples were painted before 1608?": 7/7 against 4/7), at the cost of about five seconds per answer on an Apple M4.
+The LLM is better at questions that need filtering or aggregation ("which Caravaggio paintings in Naples were painted before 1608?": 7/7 against 4/7), at the cost of about five seconds per answer on an Apple M4. (This table compares the LLM with the rule-based templates on question answering; the templates are now the fallback.)
 
 ---
 
@@ -147,7 +157,7 @@ A dash means DBpedia has no value, and the chatbot says so instead of inventing 
 - Docker, with a Neo4j container called `neo4j-nlp` (create it once with
   `docker run -d --name neo4j-nlp -p 7474:7474 -p 7687:7687 -e NEO4J_AUTH=neo4j/password neo4j:latest`).
   There's no fallback — the app won't start without Neo4j reachable at `bolt://localhost:7687`.
-- Optional, only for the LLM mode: [Ollama](https://ollama.com) with the model pulled once (`ollama pull qwen2.5:7b`). Without it the app runs normally and the checkbox is disabled.
+- Optional, only for the LLM mode: [Ollama](https://ollama.com) with the model pulled once (`ollama pull qwen2.5:7b`). Without it the app still runs, but answers come from the rule-based templates only and a warning is shown.
 - A virtual environment:
 ```bash
 python3 -m venv .venv
@@ -159,7 +169,7 @@ pip install -r requirements.txt
 ```bash
 ./run.sh
 ```
-This starts the `neo4j-nlp` container if it's not already running, waits for it to be ready, tells you whether Ollama is available for the optional LLM mode, then launches the app at `http://localhost:8502`.
+This starts the `neo4j-nlp` container if it's not already running, waits for it to be ready, tells you whether Ollama is available for the LLM engine, then launches the app at `http://localhost:8502`.
 
 ### Doing it step by step instead
 
@@ -175,13 +185,13 @@ Launch the web app:
 ```
 Then open `http://localhost:8502`.
 
-Or use the terminal instead of the browser (add `--llm` for the LLM mode):
+Or use the terminal instead of the browser (the LLM is on by default; add `--no-llm` to use only the templates):
 ```bash
 .venv/bin/python scripts/interactive_cli.py
-.venv/bin/python scripts/interactive_cli.py --llm
+.venv/bin/python scripts/interactive_cli.py --no-llm
 ```
 
-Optional LLM mode (only needed if you want to switch it on):
+LLM engine setup (needed for the main answer engine):
 ```bash
 # install Ollama from https://ollama.com, start it, then:
 ollama pull qwen2.5:7b
@@ -190,7 +200,7 @@ ollama pull qwen2.5:7b
 
 Run the tests (Neo4j must be running; Ollama is not needed, the LLM-mode tests use a fake model):
 ```bash
-.venv/bin/pytest tests/                     # 58 tests: 57 pass, 1 skipped (the Whisper test needs an audio file)
+.venv/bin/pytest tests/                     # 61 tests: 60 pass, 1 skipped (the Whisper test needs an audio file)
 .venv/bin/python tests/stress_test_150.py   # 150-case stress benchmark, 150/150
 ```
 The audio recordings and the reference sentences used for the ASR experiments are not part of the project; their measured results are kept in `data/asr_*.json`. Everything else runs without them: the end-to-end Whisper test is skipped, and the ASR benchmark scripts print a message instead of running.
@@ -216,7 +226,7 @@ NLP-Project/
 │   │   └── graph_db.py            # Loads it into Neo4j and reads it back
 │   ├── dialogue/
 │   │   ├── entity_index.py        # Finds artworks, artists and venues in a question (built from the graph)
-│   │   ├── graph_rag.py           # Optional LLM mode: Ollama client, Cypher validation/repair, verifier
+│   │   ├── graph_rag.py           # LLM engine: Ollama client, Cypher validation/repair, verifier
 │   │   ├── llm_prompts.py         # System prompt, database description and few-shot examples for the LLM
 │   │   ├── inconsistency.py       # Catches wrong claims
 │   │   ├── state_tracker.py       # Remembers what we're talking about
@@ -235,12 +245,13 @@ NLP-Project/
 │   ├── benchmark_groq_vs_local.py # Local Whisper vs. Groq's free cloud Whisper API
 │   ├── benchmark_domain_prompt.py # Whisper with the DBpedia-derived prompt vs. the old one vs. none
 │   ├── benchmark_llm_mode.py      # LLM mode vs. rule-based engine on 26 free-form questions
+│   ├── benchmark_llm_detection.py # Hybrid detection on the 150-case stress suite
 │   └── accent_calibration_panel.py # A small Streamlit tool for recording test sentences
 ├── tests/
 │   ├── conftest.py
 │   ├── test_dialogue.py           # Multi-turn conversation, pronouns, DBpedia-only graph (8)
 │   ├── test_inconsistency.py      # Every inconsistency type and regression cases (21)
-│   ├── test_llm_mode.py           # LLM mode with a fake model: safety, verifier, fallback, prompt (26)
+│   ├── test_llm_mode.py           # LLM mode with a fake model: safety, verifier, fallback, hybrid order, prompt (29)
 │   ├── test_asr.py                # Word Error Rate tests (3)
 │   └── stress_test_150.py         # 150-case stress benchmark
 └── data/
@@ -248,6 +259,7 @@ NLP-Project/
     ├── dbpedia_cache.entities.jsonl # Raw per-entity SPARQL responses (lets a rebuild resume offline)
     ├── asr_*.json                   # Results of the four ASR experiments
     ├── llm_mode_results.json        # LLM mode benchmark (qwen2.5:7b final, phi3)
+    ├── llm_detection_results.json   # Hybrid detection on the 150-case stress suite
     ├── llm_mode_model_comparison.json # Earlier comparison including llama3.1
     └── stress_test_report_150.json
 ```

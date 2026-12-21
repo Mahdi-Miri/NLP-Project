@@ -27,10 +27,10 @@ sys.exit(0 if Neo4jGraphStore().connect() else 1)
 fi
 
 if curl -s -m 2 http://localhost:11434/api/tags | grep -q '"qwen2.5:7b"'; then
-    echo "Ollama is running with qwen2.5:7b: tick 'Use the LLM to answer' in the app to use the optional LLM mode."
+    echo "Ollama is running with qwen2.5:7b: the LLM is the main answer engine."
 else
-    echo "Note: Ollama with qwen2.5:7b is not available, so the optional LLM mode will be disabled."
-    echo "      To enable it: install Ollama, start it, and run 'ollama pull qwen2.5:7b'."
+    echo "Note: Ollama with qwen2.5:7b is not available, so the app will use the rule-based safety net."
+    echo "      To enable the LLM: install Ollama, start it, and run 'ollama pull qwen2.5:7b'."
 fi
 
 .venv/bin/streamlit run app.py --server.port 8502
